@@ -11,11 +11,13 @@ import plotly.graph_objects as go
 from .styles import (
     APPLE_PALETTE,
     COLOR_CANVAS,
+    COLOR_DIVIDER_SOFT,
     COLOR_HAIRLINE,
     COLOR_INK,
     COLOR_INK_MUTED_48,
     COLOR_INK_MUTED_80,
     COLOR_PRIMARY,
+    COLOR_PRIMARY_ON_DARK,
 )
 
 
@@ -173,4 +175,113 @@ def projection_figure(rows: list[dict]) -> go.Figure:
         hovermode="x unified",
         legend=dict(orientation="h", y=-0.18, x=0, font=dict(size=11, color=COLOR_INK_MUTED_80)),
     )
+    return fig
+
+
+# ─── History (연말정산 6년 이력) ───
+def build_history_rows(history: dict) -> list[dict]:
+    """history dict → 정렬된 연도별 row 리스트 (read-only 시계열)."""
+    rows: list[dict] = []
+    for y in sorted(history.keys()):
+        r = history[y]
+        inc = r.get("income", {})
+        ded = r.get("deductions", {})
+        spd = r.get("spending", {})
+        exp = r.get("expenses", {})
+        tax = r.get("tax", {})
+        total_4ins = (
+            ded.get("national_pension", 0)
+            + ded.get("health_insurance", 0)
+            + ded.get("employment_insurance", 0)
+        )
+        rows.append({
+            "연도": int(y),
+            "총급여": inc.get("salary", 0) + inc.get("bonus", 0),
+            "비과세식대": inc.get("tax_free_meal", 0),
+            "전체수입": inc.get("total", 0),
+            "국민연금": ded.get("national_pension", 0),
+            "건강보험": ded.get("health_insurance", 0),
+            "고용보험": ded.get("employment_insurance", 0),
+            "4대보험합계": total_4ins,
+            "신용카드": spd.get("credit_card", 0),
+            "직불카드": spd.get("debit_card", 0),
+            "현금영수증": spd.get("cash_receipt", 0),
+            "카드사용합계": spd.get("total", 0),
+            "보장성보험료": exp.get("insurance_premium", 0),
+            "의료비": exp.get("medical", 0),
+            "기부금": exp.get("donation", 0),
+            "결정세액": tax.get("determined", 0),
+            "환급액": tax.get("refund_amount", 0),
+            "청년감면": tax.get("smb_youth_reduction", 0),
+        })
+    return rows
+
+
+def _hist_layout(fig: go.Figure, title: str) -> go.Figure:
+    apple_layout(fig, title)
+    fig.update_layout(yaxis_tickformat=",.0f")
+    return fig
+
+
+def history_salary_figure(rows: list[dict]) -> go.Figure:
+    years = [r["연도"] for r in rows]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=years, y=[r["총급여"] for r in rows], name="급여+상여",
+                             line=dict(color=COLOR_PRIMARY, width=3), mode="lines+markers", marker=dict(size=8)))
+    fig.add_trace(go.Scatter(x=years, y=[r["비과세식대"] for r in rows], name="비과세 식대",
+                             line=dict(color=COLOR_INK_MUTED_48, width=2, dash="dot"), mode="lines+markers", marker=dict(size=6)))
+    _hist_layout(fig, "연봉 추이")
+    fig.update_layout(hovermode="x unified")
+    return fig
+
+
+def history_spending_figure(rows: list[dict]) -> go.Figure:
+    years = [r["연도"] for r in rows]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=years, y=[r["신용카드"] for r in rows], name="신용카드", marker_color=COLOR_PRIMARY))
+    fig.add_trace(go.Bar(x=years, y=[r["직불카드"] for r in rows], name="직불카드", marker_color=COLOR_PRIMARY_ON_DARK))
+    fig.add_trace(go.Bar(x=years, y=[r["현금영수증"] for r in rows], name="현금영수증", marker_color=COLOR_INK_MUTED_48))
+    _hist_layout(fig, "카드 · 현금 사용 추이")
+    fig.update_layout(barmode="stack", hovermode="x unified", bargap=0.35)
+    return fig
+
+
+def history_insurance_figure(rows: list[dict]) -> go.Figure:
+    years = [r["연도"] for r in rows]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=years, y=[r["보장성보험료"] for r in rows], name="보장성 보험료",
+                             line=dict(color=COLOR_PRIMARY, width=2.5), mode="lines+markers",
+                             fill="tozeroy", fillcolor="rgba(0, 102, 204, 0.12)"))
+    _hist_layout(fig, "보장성 보험료")
+    return fig
+
+
+def history_medical_figure(rows: list[dict]) -> go.Figure:
+    years = [r["연도"] for r in rows]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=years, y=[r["의료비"] for r in rows], name="의료비",
+                             line=dict(color=COLOR_INK, width=2.5), mode="lines+markers",
+                             fill="tozeroy", fillcolor="rgba(29, 29, 31, 0.08)"))
+    _hist_layout(fig, "의료비")
+    return fig
+
+
+def history_4ins_figure(rows: list[dict]) -> go.Figure:
+    years = [r["연도"] for r in rows]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=years, y=[r["국민연금"] for r in rows], name="국민연금", marker_color=COLOR_PRIMARY))
+    fig.add_trace(go.Bar(x=years, y=[r["건강보험"] for r in rows], name="건강보험", marker_color=COLOR_INK_MUTED_48))
+    fig.add_trace(go.Bar(x=years, y=[r["고용보험"] for r in rows], name="고용보험", marker_color=COLOR_PRIMARY_ON_DARK))
+    _hist_layout(fig, "4대보험 본인 부담 추이")
+    fig.update_layout(barmode="stack", hovermode="x unified", bargap=0.35)
+    return fig
+
+
+def history_tax_figure(rows: list[dict]) -> go.Figure:
+    years = [r["연도"] for r in rows]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=years, y=[r["환급액"] for r in rows], name="환급액", marker_color=COLOR_PRIMARY))
+    fig.add_trace(go.Bar(x=years, y=[r["결정세액"] for r in rows], name="결정세액", marker_color=COLOR_INK))
+    _hist_layout(fig, "결정세액 · 환급액")
+    fig.update_layout(barmode="group", bargap=0.25)
     return fig

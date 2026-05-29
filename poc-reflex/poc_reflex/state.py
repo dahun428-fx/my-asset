@@ -700,3 +700,69 @@ class State(rx.State):
     @rx.var
     def won_sim_final_real_net(self) -> str:
         return won(self._sim_rows[-1]["실질순자산"])
+
+    # ─── 연도별 이력 (reactive, read-only) ───
+    @rx.var
+    def _history_rows(self) -> list[dict]:
+        return charts.build_history_rows(self.history_data)
+
+    @rx.var
+    def has_history(self) -> bool:
+        return len(self._history_rows) > 0
+
+    @rx.var
+    def history_salary_figure(self) -> go.Figure:
+        return charts.history_salary_figure(self._history_rows)
+
+    @rx.var
+    def history_spending_figure(self) -> go.Figure:
+        return charts.history_spending_figure(self._history_rows)
+
+    @rx.var
+    def history_insurance_figure(self) -> go.Figure:
+        return charts.history_insurance_figure(self._history_rows)
+
+    @rx.var
+    def history_medical_figure(self) -> go.Figure:
+        return charts.history_medical_figure(self._history_rows)
+
+    @rx.var
+    def history_4ins_figure(self) -> go.Figure:
+        return charts.history_4ins_figure(self._history_rows)
+
+    @rx.var
+    def history_tax_figure(self) -> go.Figure:
+        return charts.history_tax_figure(self._history_rows)
+
+    @rx.var
+    def history_metrics(self) -> dict[str, str]:
+        rows = self._history_rows
+        if not rows:
+            return {}
+        first, latest = rows[0], rows[-1]
+
+        def pct(c, b):
+            return 0.0 if not b else (c / b - 1) * 100
+
+        def total(key):
+            return sum(r[key] for r in rows)
+
+        return {
+            "latest_year": str(latest["연도"]),
+            "base_year": str(first["연도"]),
+            "years_span": str(len(rows)),
+            "income": won(latest["전체수입"]),
+            "income_growth": f'{pct(latest["전체수입"], first["전체수입"]):+.0f}% vs {first["연도"]}',
+            "spending": won(latest["카드사용합계"]),
+            "spending_growth": f'{pct(latest["카드사용합계"], first["카드사용합계"]):+.0f}% vs {first["연도"]}',
+            "ins4": won(latest["4대보험합계"]),
+            "tax": won(latest["결정세액"]),
+            "cum_income": won(total("전체수입")),
+            "cum_spending": won(total("카드사용합계")),
+            "cum_nps": won(total("국민연금")),
+            "cum_health": won(total("건강보험")),
+            "cum_insur": won(total("보장성보험료")),
+            "cum_medical": won(total("의료비")),
+            "cum_refund": won(total("환급액")),
+            "cum_youth": won(total("청년감면")),
+        }

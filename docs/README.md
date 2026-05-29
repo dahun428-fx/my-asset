@@ -1,6 +1,11 @@
 # My Asset Manager
 
-> 한 명을 위한 자산관리 · 현금흐름 시뮬레이션 · 6년 이력 추적 Streamlit 앱
+> ⚠️ **2026-05 이전 안내**: 프론트엔드가 **Streamlit → Reflex** 로 이전되었습니다.
+> 실행/설정/구조의 최신 기준은 **[`poc-reflex/README.md`](../poc-reflex/README.md)** 입니다.
+> 데이터는 `data.json` 파일 → **MongoDB(`db.py`)** 로 이전됨. 아래 `docs/` 문서 중
+> Streamlit `app.py`·`data.json` 파일 기반 서술은 레거시 참조용입니다.
+
+> 한 명을 위한 자산관리 · 현금흐름 시뮬레이션 · 6년 이력 추적 앱
 
 ## TL;DR for Agents
 
@@ -10,13 +15,15 @@
 - Apple 디자인 가이드(`DESIGN.md`) 기반의 커스텀 CSS 적용
 - **자동 저장 없음** — 사이드바 "저장" 버튼 누를 때만 `data.json`에 기록 (외부 편집 안전성 보장)
 
-## 빠른 실행
+## 빠른 실행 (Reflex)
 
 ```bash
-cd /Users/2302-n0214/Documents/workspaces8/my-asset
-uv run streamlit run app.py --server.port 8520
-open http://localhost:8520
+cd /Users/2302-n0214/Documents/workspaces8/my-asset/poc-reflex
+uv sync
+uv run reflex run        # http://localhost:3001
 ```
+
+자세한 설정(.env / MongoDB)은 [`poc-reflex/README.md`](../poc-reflex/README.md) 참고.
 
 ## 현재 구조 (10개 페이지)
 

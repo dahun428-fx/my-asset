@@ -80,13 +80,13 @@ def _pension_card(item: rx.Var) -> rx.Component:
                 align="center",
             ),
             # ─── product (제목) ───
-            rx.heading(
+            rx.text(
                 item["product"].to_string(),
-                size="4",
+                as_="div",
                 color=COLOR_INK,
-                weight="bold",
-                letter_spacing="-0.01em",
+                font_size="18px",
                 margin_top="0.25rem",
+                style={"font_weight": "600", "letter_spacing": "-0.01em", "text_decoration": "none"},
             ),
             # ─── institution (캡션) ───
             rx.cond(

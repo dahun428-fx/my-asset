@@ -17,14 +17,18 @@ def hero(eyebrow: str, title: str, lead: str | None = None) -> rx.Component:
             text_transform="uppercase",
             letter_spacing="0.04em",
         ),
-        rx.heading(
+        rx.text(
             title,
-            size={"initial": "7", "sm": "8", "md": "9"},
+            as_="div",
             color=COLOR_INK,
-            weight="bold",
-            line_height="1.07",
-            letter_spacing="-0.02em",
+            font_size={"initial": "28px", "sm": "35px", "md": "48px"},
             margin_top="0.25rem",
+            style={
+                "font_weight": "700",
+                "line_height": "1.07",
+                "letter_spacing": "-0.02em",
+                "text_decoration": "none",
+            },
         ),
     ]
     if lead:

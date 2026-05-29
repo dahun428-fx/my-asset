@@ -95,6 +95,24 @@ def expense_donut_figure(expense: dict) -> go.Figure:
     return fig
 
 
+def sparkline_figure(x_values: list, y_values: list) -> go.Figure:
+    """미니 라인 차트 (축·격자 제거) — hero 순자산 추이용."""
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(
+        x=x_values, y=y_values, mode="lines",
+        line=dict(color=COLOR_PRIMARY, width=2.5, shape="spline"),
+        fill="tozeroy", fillcolor="rgba(0, 102, 204, 0.08)", hoverinfo="skip",
+    ))
+    fig.update_layout(
+        plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+        margin=dict(l=0, r=0, t=0, b=0),
+        xaxis=dict(visible=False, showgrid=False, zeroline=False),
+        yaxis=dict(visible=False, showgrid=False, zeroline=False),
+        showlegend=False, height=80,
+    )
+    return fig
+
+
 # ─── Simulation projection ───
 ANNUAL_LOAN_PAYDOWN = 12_000_000  # 연 1,200만 원 상환 가정
 

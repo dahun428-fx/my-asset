@@ -5,9 +5,6 @@ v0.2 적용: spec 02 § 2.1 위계 구조 + redesign-spec § 6.4
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 import reflex as rx
 
 from ..components import (
@@ -15,49 +12,8 @@ from ..components import (
     hero_metric_card,
     metric_card,
     section_label,
-    sparkline,
 )
 from ..state import State
-
-
-# ─── history.json 기반 순자산 proxy sparkline 데이터 ───
-_HISTORY_FILE = Path(__file__).parent.parent.parent.parent / "history.json"
-
-
-def _compute_net_worth_proxy() -> tuple[list[int], list[int]]:
-    """history.json에서 연도별 순자산 추정 추이.
-
-    proxy = 누적 (income - spending - tax) — 단순 흑자 누적.
-    실제 부동산 자산 변동은 미반영 (Phase 2에서 snapshots 도입 시 정확화).
-    """
-    if not _HISTORY_FILE.exists():
-        return [], []
-    h = json.loads(_HISTORY_FILE.read_text(encoding="utf-8"))
-    years = sorted(h.keys())
-    cumulative = 0
-    xs = []
-    ys = []
-    for y in years:
-        d = h[y]
-        income = d["income"]["total"]
-        spending = d["spending"]["total"]
-        tax = d["tax"]["determined"]
-        cumulative += max(0, income - spending - tax)
-        xs.append(int(y))
-        ys.append(cumulative)
-    return xs, ys
-
-
-_SPARKLINE_X, _SPARKLINE_Y = _compute_net_worth_proxy()
-
-
-def _net_worth_delta_label() -> str:
-    """6년 전 대비 누적 흑자 증가율 텍스트."""
-    if len(_SPARKLINE_Y) < 2 or _SPARKLINE_Y[0] == 0:
-        return ""
-    delta = _SPARKLINE_Y[-1] - _SPARKLINE_Y[0]
-    pct = delta / max(1, _SPARKLINE_Y[0]) * 100
-    return f"누적 흑자 +₩{delta:,} (지난 {len(_SPARKLINE_Y)}년)"
 from ..styles import (
     ASSET_CATEGORY_COLORS,
     COLOR_CANVAS,
@@ -72,6 +28,19 @@ from ..styles import (
     TABULAR_NUMS_STYLE,
     WARN_AMBER,
 )
+
+
+def _net_worth_sparkline() -> rx.Component:
+    """순자산 proxy 추이 미니 차트 (history 데이터 있을 때만)."""
+    return rx.cond(
+        State.has_net_worth_proxy,
+        rx.box(
+            rx.plotly(data=State.net_worth_sparkline_figure, width="100%", height="100%"),
+            width="260px",
+            height="80px",
+        ),
+        rx.fragment(),
+    )
 
 
 # ─── 자산 배분 stacked horizontal bar ───
@@ -290,9 +259,8 @@ def page() -> rx.Component:
         hero_metric_card(
             eyebrow="Net Worth · 순자산",
             value=State.won_net_worth,
-            description=_net_worth_delta_label() or "자산 − 부채 합계",
-            sparkline=sparkline(_SPARKLINE_X, _SPARKLINE_Y, width="260px", height="80px")
-                if _SPARKLINE_X else None,
+            description=State.net_worth_delta_label,
+            sparkline=_net_worth_sparkline(),
         ),
 
         # Supporting metrics

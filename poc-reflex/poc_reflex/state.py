@@ -610,6 +610,37 @@ class State(rx.State):
     def history(self) -> dict:
         return self.history_data
 
+    # ─── 순자산 proxy 추이 (history 기반, dashboard hero sparkline) ───
+    @rx.var
+    def _net_worth_proxy(self) -> tuple[list[int], list[int]]:
+        h = self.history_data
+        cum, xs, ys = 0, [], []
+        for y in sorted(h.keys()):
+            d = h[y]
+            income = d.get("income", {}).get("total", 0)
+            spending = d.get("spending", {}).get("total", 0)
+            tax = d.get("tax", {}).get("determined", 0)
+            cum += max(0, income - spending - tax)
+            xs.append(int(y))
+            ys.append(cum)
+        return xs, ys
+
+    @rx.var
+    def has_net_worth_proxy(self) -> bool:
+        return len(self._net_worth_proxy[0]) > 1
+
+    @rx.var
+    def net_worth_sparkline_figure(self) -> go.Figure:
+        xs, ys = self._net_worth_proxy
+        return charts.sparkline_figure(xs, ys)
+
+    @rx.var
+    def net_worth_delta_label(self) -> str:
+        xs, ys = self._net_worth_proxy
+        if len(ys) < 2 or ys[0] == 0:
+            return "자산 − 부채 합계"
+        return f"누적 흑자 +₩{ys[-1] - ys[0]:,} (지난 {len(ys)}년)"
+
     # ─── 현금흐름 항목 (foreach용 타입 명시 list) ───
     @rx.var
     def income_items(self) -> list[tuple[str, int]]:

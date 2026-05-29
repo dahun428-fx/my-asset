@@ -26,7 +26,14 @@ def empty_state(
             border=f"1px solid {COLOR_HAIRLINE}",
             margin="0 auto 1.5rem auto",
         ),
-        rx.heading(title, size="5", color=COLOR_INK, text_align="center"),
+        rx.text(
+            title,
+            as_="div",
+            color=COLOR_INK,
+            text_align="center",
+            font_size="20px",
+            style={"font_weight": "600", "letter_spacing": "-0.01em", "text_decoration": "none"},
+        ),
         rx.text(
             description,
             size="3",

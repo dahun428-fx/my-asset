@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
+import plotly.graph_objects as go
 import reflex as rx
 
-from . import backend
+from . import backend, charts
+from .styles import won
 
 # 시뮬레이션 기본 가정값 (DB에 값이 없을 때 fallback)
 _DEFAULT_SIMULATION = {
@@ -605,3 +609,63 @@ class State(rx.State):
     @rx.var
     def history(self) -> dict:
         return self.history_data
+
+    # ─── 현금흐름 항목 (foreach용 타입 명시 list) ───
+    @rx.var
+    def income_items(self) -> list[tuple[str, int]]:
+        return [(k, int(v or 0)) for k, v in self.cashflow.get("income", {}).items()]
+
+    @rx.var
+    def expense_items(self) -> list[tuple[str, int]]:
+        return [(k, int(v or 0)) for k, v in self.cashflow.get("expense", {}).items()]
+
+    # ─── 현금흐름 차트 (reactive) ───
+    @rx.var
+    def cashflow_cumulative_figure(self) -> go.Figure:
+        return charts.cumulative_surplus_figure(self.monthly_surplus)
+
+    @rx.var
+    def expense_donut_figure(self) -> go.Figure:
+        return charts.expense_donut_figure(dict(self.cashflow.get("expense", {})))
+
+    # ─── 시뮬레이션 (reactive) ───
+    @rx.var
+    def _sim_rows(self) -> list[dict]:
+        expense = self.cashflow.get("expense", {})
+        init = {
+            "savings": self.total_savings,
+            "invest": self.total_investments + self.total_pension,
+            "real_estate": self.total_real_estate_value,
+            "loans": self.total_loans,
+            "cf_savings": int(expense.get("저축", 0) or 0),
+            "cf_invest": int(expense.get("투자", 0) or 0),
+        }
+        return charts.run_simulation(init, self.simulation, datetime.now().year)
+
+    @rx.var
+    def simulation_figure(self) -> go.Figure:
+        return charts.projection_figure(self._sim_rows)
+
+    @rx.var
+    def sim_final_year(self) -> int:
+        return int(self._sim_rows[-1]["연도"])
+
+    @rx.var
+    def won_sim_final_savings(self) -> str:
+        return won(self._sim_rows[-1]["예적금"])
+
+    @rx.var
+    def won_sim_final_invest(self) -> str:
+        return won(self._sim_rows[-1]["투자합"])
+
+    @rx.var
+    def won_sim_final_real_estate(self) -> str:
+        return won(self._sim_rows[-1]["부동산"])
+
+    @rx.var
+    def won_sim_final_net_worth(self) -> str:
+        return won(self._sim_rows[-1]["순자산"])
+
+    @rx.var
+    def won_sim_final_real_net(self) -> str:
+        return won(self._sim_rows[-1]["실질순자산"])

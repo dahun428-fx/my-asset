@@ -1,63 +1,92 @@
-# Reflex PoC — 자산현황 페이지
+# My Asset — Reflex 앱
 
-Streamlit 버전과 시각적으로 비교하기 위한 1페이지 PoC.
+정다훈 1인용 **자산관리 · 현금흐름 · 6년 이력** 앱의 **production 프론트엔드**.
+(기존 Streamlit `app.py` 는 기능 레퍼런스/레거시이며, 이 Reflex 앱이 정식 버전이다.)
+
+데이터 백엔드는 리포 루트의 **`db.py` (MongoDB Atlas)** 를 Streamlit 앱과 공유한다.
+
+## 요구 사항
+
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/) 0.9+
+- MongoDB Atlas 클러스터 (또는 호환 MongoDB) + 연결 URI
+- 최초 실행 시 Reflex가 Bun/Node 프론트엔드 의존성을 자동 설치
+
+## 설정
+
+1. 환경변수 — 리포 루트에 `.env` 생성 (`.env.example` 복사):
+
+   ```bash
+   cp ../.env.example ../.env   # 리포 루트 .env
+   # MONGODB_URI / MONGODB_DB / USER_NAME 채우기
+   ```
+
+   `db.py` 가 리포 루트의 `.env` 를 자동 로드한다. poc-reflex 디렉터리에서
+   독립 실행할 경우에만 `poc-reflex/.env.example` 을 `.env` 로 복사해 쓴다.
+
+2. 의존성 설치:
+
+   ```bash
+   uv sync
+   ```
 
 ## 실행
 
 ```bash
-cd /Users/2302-n0214/Documents/workspaces8/my-asset/poc-reflex
-uv run reflex init        # 최초 1회 — Node·Bun 자동 설치 (시간 좀 걸림)
-uv run reflex run         # 개발 서버 시작 (포트 3000)
+cd poc-reflex
+uv run reflex run        # 개발 서버 (frontend 포트 3001)
 ```
 
-브라우저: http://localhost:3000
+브라우저: <http://localhost:3001>
 
-처음 `reflex init` 할 때:
-- Bun (JS 런타임) 자동 설치
-- React/Next 의존성 npm install (몇 분)
-- 이후엔 `reflex run`만 하면 빠르게 부팅
+> MongoDB에 연결되지 않으면 앱은 빈 상태로 뜨고 상단에 경고 배너 + "다시 시도"
+> 버튼이 표시된다 (크래시하지 않음).
 
-## 무엇이 들어있나
+## 테스트
 
-`poc_reflex/poc_reflex.py` 한 파일 (350줄):
-
-- **사이드바**: 4 그룹 (`OVERVIEW`/`ASSETS & LIABILITIES`/`CASH FLOW & PLAN`/`HISTORY`) + Lucide 아이콘 (`house`, `piggy-bank`, `building`, `trending-up`, `shield-check`, `credit-card`, `arrow-left-right`, `rocket`, `target`, `history`)
-- **Sub-nav**: 진짜 sticky + backdrop-filter blur (Streamlit과 다르게 정상 작동)
-- **Hero**: eyebrow + h1 + lead (Apple tight 트래킹)
-- **메트릭 카드 4개**: 총자산/총부채/순자산/부채비율 — `border-left: 3px solid Action Blue` 액센트
-- **차트 2개**: Recharts (React 차트 라이브러리) — 도넛 + 바
-- **다른 페이지 클릭 시**: placeholder ("이 페이지는 PoC에 포함되지 않습니다")
-
-데이터는 실제 `data.json` 값을 정적으로 박아둠. PoC 목적은 시각 비교.
-
-## 코드 톤 비교
-
-Streamlit:
-```python
-col1, col2, col3 = st.columns(3)
-col1.metric("총 자산", won(285000000))
+```bash
+uv run pytest -q
 ```
 
-Reflex (이 PoC):
-```python
-rx.grid(
-    metric_card("총 자산", won(285000000), "예적금·부동산·투자·연금"),
-    metric_card("총 부채", won(220000000), "대출·마이너스통장"),
-    metric_card("순자산", won(65000000), "자산 − 부채"),
-    columns="3",
-)
+- `tests/test_db.py` — `db.py` dict↔doc 매퍼 라운드트립 (대출 필드 회귀 방지 포함)
+- `tests/test_state.py` — State 계산 var / 입력 coercion / CRUD 이벤트
+
+## 구조
+
+```
+poc_reflex/
+├── poc_reflex.py     # 앱 엔트리 — 10개 페이지 라우팅 + on_load=State.load_from_db
+├── state.py          # 전역 State: 데이터 로드/저장(MongoDB) + 계산 var + CRUD 이벤트
+├── backend.py        # 리포 루트 db.py 를 패키지에서 import 하는 shim
+├── charts.py         # 순수 Plotly figure 빌더 (현금흐름·시뮬·sparkline)
+├── styles.py         # Apple 디자인 토큰
+├── components/       # sidebar, sub_nav, layout(연결 배너), editable_table, metric_card …
+└── pages/            # dashboard, savings, real_estate, investments, pension,
+                      # loans, cashflow, simulation, goals, history
 ```
 
-차이: Reflex는 함수 합성 기반 — 진짜 컴포넌트 트리. Streamlit은 순차 렌더링.
+데이터 흐름: 페이지 진입 → `State.load_from_db()` → `db.get_data()/get_history()` →
+편집은 State CRUD 이벤트(`add_*`/`update_*`/`delete_*`, `set_income/expense`,
+`set_sim/set_scenario`) → 상단 **저장** 버튼이 `db.save_data()` 호출.
 
-## 평가 기준
+## 데이터 스키마 (편집 폼 계약)
 
-PoC 보고 평가:
-1. 사이드바가 진짜 앱 같은가 (아이콘 hover, selected 상태)
-2. sub-nav backdrop-blur가 실제 동작하는가
-3. 메트릭 카드 디자인이 만족스러운가
-4. 차트가 깔끔한가 (Plotly보다 Recharts가 모던)
-5. 전체적으로 "Streamlit 티"가 사라졌는가
+`db.get_data()` 가 돌려주는 dict (app.py·state.py 공통):
 
-만족하면 → 풀 마이그레이션 (7~10일 예상). 모든 페이지 + db.py 연동 + 폼 처리.
-불만족하면 → 다른 경로(NiceGUI 또는 FastAPI+Next.js) PoC.
+| 컬렉션 | 주요 필드 |
+|--------|-----------|
+| `savings[]` | type, institution, product, amount(int), interest_rate(float), maturity_date, note |
+| `real_estate[]` | type, location, acquired_date, purchase_price, market_value, deposit_received, monthly_rent, loan_balance, note |
+| `investments[]` | type, name, purchase_date, purchase_price, quantity, current_price, annual_dividend, note |
+| `pension[]` | type, institution, product, balance, monthly_contribution, expected_payout_age, note |
+| `loans[]` | type, institution, principal, balance, interest_rate(float), monthly_payment, repayment_type, maturity_date, acquired_date, credit_limit, is_owner_resident(bool), maturity_years, note |
+| `goals[]` | name, target_amount, current_amount, monthly_contribution, target_date |
+| `cashflow` | `{income: {라벨: int}, expense: {라벨: int}}` |
+| `simulation` | savings_return, investment_return, real_estate_appreciation, inflation, years |
+
+## 디자인 원칙 (DESIGN.md)
+
+- Action Blue `#0066cc` 단일 액센트, Ink `#1d1d1f`, Parchment/Pearl 표면
+- **이모지 미사용** (UI chrome)
+- 손익(±)에 한해 muted green/red 허용
+- 9999px pill 버튼, tabular-nums 큰 숫자

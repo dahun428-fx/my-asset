@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..components import empty_state, hero, metric_card, section_label
+from ..components import editable_table, empty_state, hero, metric_card, section_label
 from ..state import State
 from ..styles import (
     COLOR_CANVAS,
@@ -26,6 +26,14 @@ from ..styles import (
     GAIN_GREEN,
     TABULAR_NUMS_STYLE,
 )
+
+_COLUMNS = [
+    {"field": "name", "label": "목표명", "type": "text", "width": "1 1 140px"},
+    {"field": "target_amount", "label": "목표금액(₩)", "type": "number", "width": "1 1 130px"},
+    {"field": "current_amount", "label": "현재금액(₩)", "type": "number", "width": "1 1 130px"},
+    {"field": "monthly_contribution", "label": "월저축액(₩)", "type": "number", "width": "1 1 120px"},
+    {"field": "target_date", "label": "목표일", "type": "text", "width": "1 1 110px"},
+]
 
 
 def _progress_bar(pct: rx.Var, achieved: rx.Var) -> rx.Component:
@@ -166,13 +174,24 @@ def page() -> rx.Component:
             State.goals.length() == 0,
             empty_state(
                 "아직 목표가 없습니다.",
-                "data.json에서 추가하세요.",
+                "아래 '목표 추가' 버튼으로 첫 재무 목표를 등록해 보세요.",
+                cta_label="목표 추가",
+                on_cta_click=State.add_goals,
             ),
             rx.vstack(
                 rx.foreach(State.goals, _goal_card),
                 spacing="3",
                 width="100%",
             ),
+        ),
+        section_label("목표 편집"),
+        editable_table(
+            State.goals,
+            _COLUMNS,
+            on_update=State.update_goals,
+            on_add=State.add_goals,
+            on_delete=State.delete_goals,
+            add_label="+ 목표 추가",
         ),
         section_label("요약"),
         rx.grid(

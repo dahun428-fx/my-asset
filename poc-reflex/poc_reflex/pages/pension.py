@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..components import empty_state, hero, metric_card, section_label
+from ..components import editable_table, empty_state, hero, metric_card, section_label
 from ..state import State
 from ..styles import (
     COLOR_CANVAS,
@@ -23,6 +23,18 @@ from ..styles import (
     COLOR_PRIMARY,
     TABULAR_NUMS_STYLE,
 )
+
+_COLUMNS = [
+    {"field": "type", "label": "구분", "type": "select",
+     "options": ["회사 퇴직연금(DC)", "회사 퇴직연금(DB)", "개인형 IRP", "연금저축펀드",
+                 "연금저축보험", "국민연금(예상수령)", "기타"], "width": "1 1 130px"},
+    {"field": "institution", "label": "운용사", "type": "text", "width": "1 1 110px"},
+    {"field": "product", "label": "상품/운용", "type": "text", "width": "1 1 120px"},
+    {"field": "balance", "label": "평가금액(₩)", "type": "number", "width": "1 1 130px"},
+    {"field": "monthly_contribution", "label": "월 납입(₩)", "type": "number", "width": "1 1 110px"},
+    {"field": "expected_payout_age", "label": "수령나이", "type": "number", "width": "1 1 90px"},
+    {"field": "note", "label": "메모", "type": "text", "width": "1 1 120px"},
+]
 
 
 def _excluded_chip() -> rx.Component:
@@ -152,6 +164,15 @@ def page() -> rx.Component:
                 spacing="3",
                 width="100%",
             ),
+        ),
+        section_label("항목 편집"),
+        editable_table(
+            State.pension,
+            _COLUMNS,
+            on_update=State.update_pension,
+            on_add=State.add_pension,
+            on_delete=State.delete_pension,
+            add_label="+ 연금 추가",
         ),
         section_label("요약"),
         rx.grid(

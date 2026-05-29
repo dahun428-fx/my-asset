@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..components import empty_state, hero, metric_card, section_label
+from ..components import editable_table, empty_state, hero, metric_card, section_label
 from ..state import State
 from ..styles import (
     COLOR_CANVAS,
@@ -26,6 +26,21 @@ from ..styles import (
     TABULAR_NUMS_STYLE,
     WARN_AMBER,
 )
+
+_COLUMNS = [
+    {"field": "type", "label": "구분", "type": "select",
+     "options": ["주택담보대출", "신용대출", "전세대출", "마이너스통장", "카드론", "기타"], "width": "1 1 120px"},
+    {"field": "institution", "label": "금융기관", "type": "text", "width": "1 1 100px"},
+    {"field": "principal", "label": "원금(₩)", "type": "number", "width": "1 1 120px"},
+    {"field": "balance", "label": "잔액(₩)", "type": "number", "width": "1 1 120px"},
+    {"field": "interest_rate", "label": "이자율(%)", "type": "number", "width": "1 1 90px"},
+    {"field": "monthly_payment", "label": "월상환(₩)", "type": "number", "width": "1 1 110px"},
+    {"field": "repayment_type", "label": "상환방식", "type": "select",
+     "options": ["원리금균등", "원금균등", "만기일시", "거치식"], "width": "1 1 110px"},
+    {"field": "credit_limit", "label": "한도(₩,마통)", "type": "number", "width": "1 1 120px"},
+    {"field": "maturity_date", "label": "만기일", "type": "text", "width": "1 1 110px"},
+    {"field": "note", "label": "메모", "type": "text", "width": "1 1 120px"},
+]
 
 
 # ─── 칩 헬퍼 ────────────────────────────────────────────────
@@ -218,6 +233,15 @@ def page() -> rx.Component:
                 spacing="3",
                 width="100%",
             ),
+        ),
+        section_label("항목 편집"),
+        editable_table(
+            State.loans,
+            _COLUMNS,
+            on_update=State.update_loans,
+            on_add=State.add_loans,
+            on_delete=State.delete_loans,
+            add_label="+ 대출 추가",
         ),
         section_label("요약"),
         rx.grid(

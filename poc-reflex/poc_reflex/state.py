@@ -15,6 +15,61 @@ _DEFAULT_SIMULATION = {
     "years": 30,
 }
 
+# 시뮬레이션 시나리오 프리셋 (app.py와 동일)
+_SCENARIO_PRESETS = {
+    "보수": {"savings_return": 2.0, "investment_return": 5.0, "real_estate_appreciation": 1.5, "inflation": 3.0},
+    "기본": {"savings_return": 3.5, "investment_return": 7.0, "real_estate_appreciation": 3.0, "inflation": 2.5},
+    "낙관": {"savings_return": 4.5, "investment_return": 10.0, "real_estate_appreciation": 5.0, "inflation": 2.0},
+}
+
+# 신규 행 기본값 (app.py 컬럼과 일치)
+_DEFAULT_ROWS = {
+    "savings": {"type": "정기예금", "institution": "", "product": "", "amount": 0, "interest_rate": 0.0, "maturity_date": "", "note": ""},
+    "real_estate": {"type": "아파트", "location": "", "acquired_date": "", "purchase_price": 0, "market_value": 0, "deposit_received": 0, "monthly_rent": 0, "loan_balance": 0, "note": ""},
+    "investments": {"type": "주식", "name": "", "purchase_date": "", "purchase_price": 0, "quantity": 0, "current_price": 0, "annual_dividend": 0, "note": ""},
+    "pension": {"type": "개인형 IRP", "institution": "", "product": "", "balance": 0, "monthly_contribution": 0, "expected_payout_age": 65, "note": ""},
+    "loans": {"type": "신용대출", "institution": "", "principal": 0, "balance": 0, "interest_rate": 0.0, "monthly_payment": 0, "repayment_type": "원리금균등", "maturity_date": "", "note": ""},
+    "goals": {"name": "", "target_amount": 0, "current_amount": 0, "monthly_contribution": 0, "target_date": ""},
+}
+
+# 도메인별 숫자 필드 타입 (입력값 coercion용; 미지정 필드는 문자열로 보존)
+_FIELD_TYPES = {
+    "savings": {"amount": int, "interest_rate": float},
+    "real_estate": {"purchase_price": int, "market_value": int, "deposit_received": int, "monthly_rent": int, "loan_balance": int},
+    "investments": {"purchase_price": int, "quantity": int, "current_price": int, "annual_dividend": int},
+    "pension": {"balance": int, "monthly_contribution": int, "expected_payout_age": int},
+    "loans": {"principal": int, "balance": int, "interest_rate": float, "monthly_payment": int, "credit_limit": int, "maturity_years": int},
+    "goals": {"target_amount": int, "current_amount": int, "monthly_contribution": int},
+}
+
+
+def _to_int(value) -> int:
+    if value in ("", None):
+        return 0
+    try:
+        return int(float(value))
+    except (ValueError, TypeError):
+        return 0
+
+
+def _to_float(value) -> float:
+    if value in ("", None):
+        return 0.0
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        return 0.0
+
+
+def _coerce(domain: str, field: str, value):
+    """편집 입력값을 도메인/필드 타입에 맞게 변환. 숫자 아닌 필드는 문자열 보존."""
+    t = _FIELD_TYPES.get(domain, {}).get(field)
+    if t is int:
+        return _to_int(value)
+    if t is float:
+        return _to_float(value)
+    return value
+
 
 class State(rx.State):
     """앱 전역 상태. 데이터는 load_from_db()로 MongoDB에서 지연 로드."""
@@ -115,6 +170,138 @@ class State(rx.State):
     @rx.event
     def mark_dirty(self):
         self.unsaved = True
+
+    # ─── CRUD: 자산/부채/목표 (도메인별 행 추가·수정·삭제) ───
+    @rx.event
+    def add_savings(self):
+        self.savings.append(dict(_DEFAULT_ROWS["savings"]))
+        self.unsaved = True
+
+    @rx.event
+    def update_savings(self, idx: int, field: str, value):
+        if 0 <= idx < len(self.savings):
+            self.savings[idx][field] = _coerce("savings", field, value)
+            self.unsaved = True
+
+    @rx.event
+    def delete_savings(self, idx: int):
+        if 0 <= idx < len(self.savings):
+            del self.savings[idx]
+            self.unsaved = True
+
+    @rx.event
+    def add_real_estate(self):
+        self.real_estate.append(dict(_DEFAULT_ROWS["real_estate"]))
+        self.unsaved = True
+
+    @rx.event
+    def update_real_estate(self, idx: int, field: str, value):
+        if 0 <= idx < len(self.real_estate):
+            self.real_estate[idx][field] = _coerce("real_estate", field, value)
+            self.unsaved = True
+
+    @rx.event
+    def delete_real_estate(self, idx: int):
+        if 0 <= idx < len(self.real_estate):
+            del self.real_estate[idx]
+            self.unsaved = True
+
+    @rx.event
+    def add_investments(self):
+        self.investments.append(dict(_DEFAULT_ROWS["investments"]))
+        self.unsaved = True
+
+    @rx.event
+    def update_investments(self, idx: int, field: str, value):
+        if 0 <= idx < len(self.investments):
+            self.investments[idx][field] = _coerce("investments", field, value)
+            self.unsaved = True
+
+    @rx.event
+    def delete_investments(self, idx: int):
+        if 0 <= idx < len(self.investments):
+            del self.investments[idx]
+            self.unsaved = True
+
+    @rx.event
+    def add_pension(self):
+        self.pension.append(dict(_DEFAULT_ROWS["pension"]))
+        self.unsaved = True
+
+    @rx.event
+    def update_pension(self, idx: int, field: str, value):
+        if 0 <= idx < len(self.pension):
+            self.pension[idx][field] = _coerce("pension", field, value)
+            self.unsaved = True
+
+    @rx.event
+    def delete_pension(self, idx: int):
+        if 0 <= idx < len(self.pension):
+            del self.pension[idx]
+            self.unsaved = True
+
+    @rx.event
+    def add_loans(self):
+        self.loans.append(dict(_DEFAULT_ROWS["loans"]))
+        self.unsaved = True
+
+    @rx.event
+    def update_loans(self, idx: int, field: str, value):
+        if 0 <= idx < len(self.loans):
+            self.loans[idx][field] = _coerce("loans", field, value)
+            self.unsaved = True
+
+    @rx.event
+    def delete_loans(self, idx: int):
+        if 0 <= idx < len(self.loans):
+            del self.loans[idx]
+            self.unsaved = True
+
+    @rx.event
+    def add_goals(self):
+        self.goals.append(dict(_DEFAULT_ROWS["goals"]))
+        self.unsaved = True
+
+    @rx.event
+    def update_goals(self, idx: int, field: str, value):
+        if 0 <= idx < len(self.goals):
+            self.goals[idx][field] = _coerce("goals", field, value)
+            self.unsaved = True
+
+    @rx.event
+    def delete_goals(self, idx: int):
+        if 0 <= idx < len(self.goals):
+            del self.goals[idx]
+            self.unsaved = True
+
+    # ─── 현금흐름 입력 (key별 수입/지출 금액) ───
+    @rx.event
+    def set_income(self, key: str, value):
+        self.cashflow["income"][key] = _to_int(value)
+        self.unsaved = True
+
+    @rx.event
+    def set_expense(self, key: str, value):
+        self.cashflow["expense"][key] = _to_int(value)
+        self.unsaved = True
+
+    # ─── 시뮬레이션 가정값 + 시나리오 프리셋 ───
+    @rx.event
+    def set_sim(self, field: str, value):
+        if field == "years":
+            self.simulation[field] = _to_int(value)
+        else:
+            self.simulation[field] = _to_float(value)
+        self.sim_scenario = "사용자 정의"
+        self.unsaved = True
+
+    @rx.event
+    def set_scenario(self, name: str):
+        preset = _SCENARIO_PRESETS.get(name)
+        self.sim_scenario = name
+        if preset:
+            self.simulation = {**self.simulation, **preset}
+            self.unsaved = True
 
     # ─── 합계 ───
     @rx.var

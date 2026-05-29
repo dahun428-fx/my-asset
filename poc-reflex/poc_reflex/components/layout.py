@@ -8,10 +8,39 @@ from __future__ import annotations
 
 import reflex as rx
 
+from ..state import State
 from ..styles import COLOR_CANVAS
 from .drawer import drawer
 from .sidebar import sidebar
 from .sub_nav import sub_nav
+
+
+def _connection_banner() -> rx.Component:
+    """DB 로드/연결 실패 시 상단 경고 배너 (성공 시 미표시)."""
+    return rx.cond(
+        State.connection_error != "",
+        rx.hstack(
+            rx.icon("triangle-alert", size=18, color="#b45309"),
+            rx.text(State.connection_error, size="2", color="#92400e"),
+            rx.spacer(),
+            rx.button(
+                "다시 시도",
+                on_click=State.reload_from_db,
+                size="1",
+                variant="soft",
+                color_scheme="amber",
+            ),
+            width="100%",
+            align="center",
+            spacing="3",
+            padding="10px 16px",
+            bg="rgba(245, 196, 0, 0.12)",
+            border="1px solid rgba(245, 196, 0, 0.4)",
+            border_radius="11px",
+            margin_bottom="1rem",
+        ),
+        rx.fragment(),
+    )
 
 
 def page_layout(content: rx.Component, page_name: str, current_route: str) -> rx.Component:
@@ -31,6 +60,7 @@ def page_layout(content: rx.Component, page_name: str, current_route: str) -> rx
             rx.vstack(
                 sub_nav(page_name),
                 rx.box(
+                    _connection_banner(),
                     content,
                     width="100%",
                     max_width="1240px",

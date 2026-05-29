@@ -1,4 +1,5 @@
 from .delta_chip import delta_chip, neutral_chip
+from .editable_table import editable_table
 from .empty_state import empty_state
 from .hero import hero, section_label
 from .hero_metric_card import hero_metric_card
@@ -12,6 +13,7 @@ from .theme_toggle import theme_toggle
 __all__ = [
     "delta_chip",
     "neutral_chip",
+    "editable_table",
     "empty_state",
     "hero",
     "section_label",

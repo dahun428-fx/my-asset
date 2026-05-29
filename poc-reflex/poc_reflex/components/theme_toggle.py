@@ -1,0 +1,82 @@
+"""ThemeToggle — 라이트/다크/시스템 cycle.
+
+spec 03 § 2.15 + 결정 N: 사이드바 푸터 (md+) + drawer 안 (xs)
+3-state cycle: light → dark → system → light
+"""
+
+from __future__ import annotations
+
+import reflex as rx
+
+from ..styles import COLOR_INK, COLOR_INK_MUTED_48
+
+
+def _next_theme(current: str) -> str:
+    if current == "light":
+        return "dark"
+    if current == "dark":
+        return "system"
+    return "light"
+
+
+# State는 메인 State에서 관리하지만, 컴포넌트 자체는 변수 전달 받음
+def theme_toggle(
+    current_theme: str | rx.Var,
+    on_toggle,
+    variant: str = "with-label",  # "icon-only" | "with-label"
+) -> rx.Component:
+    """다크 모드 토글 버튼."""
+    if isinstance(current_theme, rx.Var):
+        icon_name = rx.match(
+            current_theme,
+            ("light", "sun"),
+            ("dark", "moon"),
+            ("system", "monitor"),
+            "sun",
+        )
+        label = rx.match(
+            current_theme,
+            ("light", "라이트"),
+            ("dark", "다크"),
+            ("system", "시스템"),
+            "라이트",
+        )
+    else:
+        icon_name = {"light": "sun", "dark": "moon", "system": "monitor"}.get(
+            current_theme, "sun"
+        )
+        label = {"light": "라이트", "dark": "다크", "system": "시스템"}.get(
+            current_theme, "라이트"
+        )
+
+    if variant == "icon-only":
+        return rx.box(
+            rx.icon(icon_name, size=18, color=COLOR_INK_MUTED_48),
+            on_click=on_toggle,
+            cursor="pointer",
+            padding="6px",
+            border_radius="8px",
+            display="inline-flex",
+            align_items="center",
+            justify_content="center",
+            transition="background-color 0.12s ease",
+            _hover={"background": "rgba(0,0,0,0.04)"},
+        )
+
+    # with-label
+    return rx.hstack(
+        rx.icon(icon_name, size=16, color=COLOR_INK_MUTED_48),
+        rx.text(
+            label,
+            color=COLOR_INK_MUTED_48,
+            style={"font_size": "13px"},
+        ),
+        on_click=on_toggle,
+        cursor="pointer",
+        padding="8px 12px",
+        border_radius="8px",
+        spacing="2",
+        align="center",
+        transition="background-color 0.12s ease",
+        _hover={"background": "rgba(0,0,0,0.04)"},
+    )

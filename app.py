@@ -1,63 +1,75 @@
-"""자산관리 + 현금흐름 시뮬레이션 대시보드"""
+"""자산관리 + 현금흐름 시뮬레이션 대시보드 (MongoDB Atlas 백엔드)"""
 
-import json
+import copy
 from datetime import date, datetime
-from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import requests
 import streamlit as st
+import streamlit_antd_components as sac
+import streamlit_shadcn_ui as ui
+from streamlit_extras.stylable_container import stylable_container
+from streamlit_lottie import st_lottie
+from streamlit_option_menu import option_menu
 
-DATA_FILE = Path(__file__).parent / "data.json"
-HISTORY_FILE = Path(__file__).parent / "history.json"
-
-DEFAULT_DATA = {
-    "savings": [],
-    "real_estate": [],
-    "investments": [],
-    "loans": [],
-    "pension": [],
-    "cashflow": {
-        "income": {"급여": 0, "부업/사업소득": 0, "이자수입": 0, "배당수입": 0, "월세수입": 0, "기타수입": 0},
-        "expense": {"주거비": 0, "식비": 0, "교통비": 0, "통신비": 0, "보험료": 0, "부모님 용돈": 0, "교육/자기계발": 0, "대출상환": 0, "투자": 0, "저축": 0, "기타지출": 0},
-    },
-    "simulation": {
-        "savings_return": 3.5,
-        "investment_return": 7.0,
-        "real_estate_appreciation": 3.0,
-        "inflation": 2.5,
-        "years": 20,
-    },
-    "goals": [],
-}
+import db  # MongoDB 백엔드 모듈
 
 
 def load_data():
-    if DATA_FILE.exists():
-        with open(DATA_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        # 누락된 키 보완
-        for k, v in DEFAULT_DATA.items():
-            data.setdefault(k, v)
-        return data
-    return json.loads(json.dumps(DEFAULT_DATA))
+    """MongoDB에서 사용자 자산 데이터 로드 → data.json 호환 dict."""
+    return db.get_data()
 
 
 def save_data(data):
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2, default=str)
+    """현재 메모리 데이터를 MongoDB에 저장 + 스냅샷 갱신."""
+    db.save_data(data)
+    st.session_state.data_snapshot = copy.deepcopy(data)
+    st.session_state.last_saved = datetime.now()
 
 
 def load_history():
-    if HISTORY_FILE.exists():
-        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {}
+    """MongoDB의 taxHistory → history.json 호환 dict."""
+    return db.get_history()
 
 
 def won(n):
     return f"₩{int(n):,}"
+
+
+def relative_time(t: datetime) -> str:
+    if t is None:
+        return "저장된 적 없음"
+    delta = datetime.now() - t
+    s = int(delta.total_seconds())
+    if s < 5:
+        return "방금"
+    if s < 60:
+        return f"{s}초 전"
+    if s < 3600:
+        return f"{s // 60}분 전"
+    if s < 86400:
+        return f"{s // 3600}시간 전"
+    return f"{s // 86400}일 전"
+
+
+def last_saved_time():
+    """이 세션에서 마지막으로 저장한 시각 (또는 초기 로드 시각)."""
+    return st.session_state.get("last_saved")
+
+
+def has_unsaved_changes(current_data) -> bool:
+    """메모리 데이터가 직전 DB 저장 시점의 스냅샷과 다른지 확인."""
+    snap = st.session_state.get("data_snapshot")
+    if snap is None:
+        return False
+    return current_data != snap
+
+
+def external_change_detected() -> bool:
+    """DB 백엔드라 파일 race condition 없음 — 항상 False."""
+    return False
 
 
 # ────────────────────────────────────────────
@@ -123,11 +135,46 @@ st.markdown(
     }}
     section[data-testid="stSidebar"] .stRadio label {{
         font-size: 15px !important;
-        padding: 6px 0;
         color: {COLOR_INK} !important;
     }}
-    section[data-testid="stSidebar"] [role="radiogroup"] label {{
-        padding: 4px 0;
+
+    /* ── Grouped nav: hide radio dot, full-width clickable, selected highlight ── */
+    .nav-group-label {{
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: {COLOR_INK_MUTED_48};
+        margin: 1.5rem 0 0.5rem 0;
+        padding-left: 12px;
+    }}
+    .nav-group-label:first-of-type {{
+        margin-top: 0.5rem;
+    }}
+    section[data-testid="stSidebar"] [role="radiogroup"] {{
+        gap: 2px !important;
+    }}
+    section[data-testid="stSidebar"] [role="radiogroup"] > label {{
+        padding: 8px 12px !important;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background-color 0.12s ease;
+        width: 100%;
+    }}
+    section[data-testid="stSidebar"] [role="radiogroup"] > label:hover {{
+        background-color: rgba(0, 0, 0, 0.035);
+    }}
+    /* Hide the actual radio circle widget */
+    section[data-testid="stSidebar"] [role="radiogroup"] > label > div:first-child {{
+        display: none !important;
+    }}
+    /* Selected nav item: Action Blue text */
+    section[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) {{
+        background-color: rgba(0, 102, 204, 0.08);
+    }}
+    section[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) p {{
+        color: {COLOR_PRIMARY} !important;
+        font-weight: 600 !important;
     }}
 
     /* ── Headlines: Apple tight tracking ── */
@@ -314,6 +361,74 @@ st.markdown(
     div[data-testid="stNumberInput"] button:hover {{
         background-color: {COLOR_DIVIDER_SOFT} !important;
     }}
+
+    /* ── Sub-nav (Apple sub-nav-frosted) ── */
+    .sub-nav {{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background-color: rgba(245, 245, 247, 0.92);
+        backdrop-filter: saturate(180%) blur(20px);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        border-bottom: 1px solid {COLOR_DIVIDER_SOFT};
+        padding: 12px 24px;
+        margin: -2rem -1rem 1.5rem -1rem;
+        font-size: 14px;
+        letter-spacing: -0.224px;
+    }}
+    .sub-nav-crumb {{
+        color: {COLOR_INK_MUTED_48};
+    }}
+    .sub-nav-crumb strong {{
+        color: {COLOR_INK};
+        font-weight: 600;
+    }}
+    .sub-nav-right {{
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }}
+    .sub-nav-saved {{
+        color: {COLOR_INK_MUTED_48};
+        font-size: 13px;
+    }}
+    .sub-nav-badge {{
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background-color: rgba(0, 102, 204, 0.08);
+        color: {COLOR_PRIMARY};
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        letter-spacing: -0.12px;
+    }}
+    .sub-nav-badge::before {{
+        content: "";
+        width: 6px;
+        height: 6px;
+        background-color: {COLOR_PRIMARY};
+        border-radius: 50%;
+    }}
+    /* Sub-nav 안 저장 버튼만 작게 — secondary pill */
+    .sub-nav-save .stButton > button {{
+        background-color: {COLOR_PRIMARY} !important;
+        color: {COLOR_CANVAS} !important;
+        padding: 6px 16px !important;
+        font-size: 13px !important;
+        min-height: 32px !important;
+        height: 32px !important;
+    }}
+    .external-change-banner {{
+        background-color: rgba(255, 196, 0, 0.12);
+        border: 1px solid rgba(255, 196, 0, 0.4);
+        border-radius: 11px;
+        padding: 10px 16px;
+        font-size: 14px;
+        color: {COLOR_INK};
+        margin-bottom: 1rem;
+    }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -345,25 +460,137 @@ def apple_plotly_layout(fig, title=None):
 
 
 if "data" not in st.session_state:
-    st.session_state.data = load_data()
+    try:
+        st.session_state.data = load_data()
+    except Exception as e:
+        st.error(f"MongoDB 연결 실패: {e}")
+        st.stop()
+    st.session_state.data_snapshot = copy.deepcopy(st.session_state.data)
+    st.session_state.last_saved = datetime.now()  # 초기 로드 시점
 
 data = st.session_state.data
+
+# ── 사이드바 그룹화 정의 (Lunch Money 영감 — 명사 위주 영문 그룹명 + Bootstrap 아이콘) ──
+NAV_GROUPS = [
+    ("OVERVIEW", [
+        ("자산현황", "house-door-fill"),
+    ]),
+    ("ASSETS & LIABILITIES", [
+        ("예적금", "piggy-bank-fill"),
+        ("부동산", "building-fill"),
+        ("투자자산", "graph-up-arrow"),
+        ("연금자산", "shield-fill-check"),
+        ("대출/부채", "credit-card-fill"),
+    ]),
+    ("CASH FLOW & PLAN", [
+        ("월별현금흐름", "arrow-left-right"),
+        ("자산시뮬레이션", "rocket-takeoff-fill"),
+        ("목표관리", "bullseye"),
+    ]),
+    ("HISTORY", [
+        ("연도별 이력", "clock-history"),
+    ]),
+]
+ALL_PAGES = [p for _, items in NAV_GROUPS for p, _ in items]
+
+if "page" not in st.session_state:
+    st.session_state.page = ALL_PAGES[0]
+
+
+def _build_menu_styles(active: bool) -> dict:
+    """Apple-tuned option_menu styles. 비활성 그룹은 highlight 미표시."""
+    sel_bg = "rgba(0, 102, 204, 0.08)" if active else "transparent"
+    sel_color = COLOR_PRIMARY if active else COLOR_INK
+    sel_weight = "600" if active else "400"
+    return {
+        "container": {
+            "padding": "0!important",
+            "background-color": "transparent",
+        },
+        "icon": {
+            "color": COLOR_INK_MUTED_48 if not active else COLOR_PRIMARY,
+            "font-size": "14px",
+        },
+        "nav-link": {
+            "font-size": "14px",
+            "color": COLOR_INK,
+            "padding": "8px 12px",
+            "border-radius": "8px",
+            "margin": "1px 0",
+            "text-align": "left",
+            "background-color": "transparent",
+            "--hover-color": "rgba(0, 0, 0, 0.035)",
+        },
+        "nav-link-selected": {
+            "background-color": sel_bg,
+            "color": sel_color,
+            "font-weight": sel_weight,
+        },
+    }
+
+
+def _on_menu_change(menu_key):
+    """option_menu 클릭 시 호출 — session_state.page 갱신."""
+    selected = st.session_state.get(menu_key)
+    for group_name, items in NAV_GROUPS:
+        pages = [p for p, _ in items]
+        if menu_key == f"omenu_{group_name}" and selected in pages:
+            st.session_state.page = selected
+            return
+
 
 with st.sidebar:
     st.markdown(f"<h1 style='margin-top:0;'>◐ My Asset</h1>", unsafe_allow_html=True)
     st.markdown(
-        f"<p style='color:{COLOR_INK_MUTED_48}; font-size:13px; margin-top:-1rem; margin-bottom:1.5rem;'>Personal wealth, beautifully tracked.</p>",
+        f"<p style='color:{COLOR_INK_MUTED_48}; font-size:13px; margin-top:-1rem; margin-bottom:2rem;'>Personal wealth, beautifully tracked.</p>",
         unsafe_allow_html=True,
     )
-    page = st.radio(
-        "메뉴",
-        ["자산현황", "예적금", "부동산", "투자자산", "연금자산", "대출/부채", "월별현금흐름", "자산시뮬레이션", "목표관리", "연도별 이력"],
-        label_visibility="collapsed",
+    for group_name, items in NAV_GROUPS:
+        pages = [p for p, _ in items]
+        icons = [i for _, i in items]
+        is_active = st.session_state.page in pages
+        default_idx = pages.index(st.session_state.page) if is_active else 0
+
+        st.markdown(
+            f"<div class='nav-group-label'>{group_name}</div>",
+            unsafe_allow_html=True,
+        )
+        option_menu(
+            menu_title=None,
+            options=pages,
+            icons=icons,
+            default_index=default_idx,
+            key=f"omenu_{group_name}",
+            orientation="vertical",
+            styles=_build_menu_styles(is_active),
+            on_change=_on_menu_change,
+        )
+
+    # ── DB 상태 & 새로고침 ──
+    st.markdown("<div style='height:2rem;'></div>", unsafe_allow_html=True)
+    st.markdown(
+        f"<div style='font-size:11px; color:{COLOR_INK_MUTED_48}; letter-spacing:0.04em; "
+        f"text-transform:uppercase; padding-left:12px; margin-bottom:0.5rem;'>DATABASE</div>",
+        unsafe_allow_html=True,
     )
-    st.markdown("<div style='height:1.5rem;'></div>", unsafe_allow_html=True)
-    if st.button("저장", use_container_width=True):
-        save_data(data)
-        st.success("저장 완료")
+    st.markdown(
+        f"<div style='font-size:12px; color:{COLOR_INK_MUTED_48}; padding:0 12px; line-height:1.6;'>"
+        f"MongoDB Atlas<br>"
+        f"<code style='font-size:10px;'>{db.current_user_id()[:20]}…</code>"
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+    if st.button("DB에서 다시 읽기", key="reload_from_db", use_container_width=True):
+        try:
+            st.session_state.data = load_data()
+            st.session_state.data_snapshot = copy.deepcopy(st.session_state.data)
+            st.session_state.last_saved = datetime.now()
+            st.toast("DB에서 최신 데이터 로드 완료", icon="✓")
+            st.rerun()
+        except Exception as e:
+            st.error(f"DB 읽기 실패: {e}")
+
+page = st.session_state.page
 
 
 # ────────────────────────────────────────────
@@ -390,8 +617,73 @@ def total_pension():
 
 
 # ────────────────────────────────────────────
-# 공통: hero + 테이블 편집
+# 공통: sub-nav + hero + 테이블 편집
 # ────────────────────────────────────────────
+def sub_nav(page_name: str):
+    """페이지 상단 sub-nav (stylable_container로 frosted bar)."""
+    saved_at = last_saved_time()
+    unsaved = has_unsaved_changes(data)
+
+    with stylable_container(
+        key="sub_nav_box",
+        css_styles=f"""
+            {{
+                background-color: rgba(245, 245, 247, 0.92);
+                backdrop-filter: saturate(180%) blur(20px);
+                -webkit-backdrop-filter: saturate(180%) blur(20px);
+                border-bottom: 1px solid {COLOR_DIVIDER_SOFT};
+                padding: 14px 28px;
+                margin: -3rem -2rem 2rem -2rem;
+                border-radius: 0;
+            }}
+        """,
+    ):
+        bar_cols = st.columns([5, 3, 1])
+        with bar_cols[0]:
+            st.markdown(
+                f"<div style='display:flex; align-items:center; height:32px; "
+                f"font-size:14px; color:{COLOR_INK_MUTED_48}; letter-spacing:-0.224px;'>"
+                f"My Asset&nbsp;&nbsp;/&nbsp;&nbsp;"
+                f"<strong style='color:{COLOR_INK}; font-weight:600;'>{page_name}</strong>"
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+        with bar_cols[1]:
+            badge_html = (
+                f"<span style='display:inline-flex; align-items:center; gap:6px; "
+                f"background-color:rgba(0,102,204,0.08); color:{COLOR_PRIMARY}; "
+                f"font-size:12px; font-weight:600; padding:4px 10px; border-radius:9999px; "
+                f"letter-spacing:-0.12px; margin-right:8px;'>"
+                f"<span style='width:6px; height:6px; background:{COLOR_PRIMARY}; border-radius:50%;'></span>"
+                f"미저장 변경</span>"
+                if unsaved
+                else ""
+            )
+            saved_html = f"마지막 저장 {relative_time(saved_at)}" if saved_at else "저장된 적 없음"
+            st.markdown(
+                f"<div style='display:flex; align-items:center; justify-content:flex-end; "
+                f"height:32px; font-size:13px; color:{COLOR_INK_MUTED_48};'>"
+                f"{badge_html}<span>{saved_html}</span></div>",
+                unsafe_allow_html=True,
+            )
+        with bar_cols[2]:
+            with stylable_container(
+                key="sub_nav_save_btn",
+                css_styles="""
+                    button {
+                        padding: 6px 18px !important;
+                        font-size: 13px !important;
+                        min-height: 32px !important;
+                        height: 32px !important;
+                    }
+                """,
+            ):
+                if st.button("저장", key=f"save_{page_name}", use_container_width=True):
+                    save_data(data)
+                    st.toast("저장 완료", icon="✓")
+                    st.rerun()
+
+
 def hero(eyebrow, title, lead=None):
     st.markdown(
         f"<p style='color:{COLOR_INK_MUTED_48}; font-size:14px; font-weight:600; "
@@ -410,7 +702,57 @@ def hero(eyebrow, title, lead=None):
         )
 
 
-def editable_table(category, columns_config, default_row, eyebrow, title, lead, key_prefix):
+# ── Lottie 애니메이션 — 빈 상태에 사용 ──
+LOTTIE_EMPTY_BOX_URL = "https://assets1.lottiefiles.com/packages/lf20_ydo1amjm.json"
+LOTTIE_PIGGY_URL = "https://assets1.lottiefiles.com/packages/lf20_jzqzgr.json"
+
+
+@st.cache_data(show_spinner=False, ttl=86400)
+def load_lottie(url: str):
+    """Lottie JSON을 URL에서 받아 캐시. 실패 시 None."""
+    try:
+        r = requests.get(url, timeout=4)
+        if r.status_code == 200:
+            return r.json()
+    except (requests.RequestException, ValueError):
+        pass
+    return None
+
+
+def empty_state(title: str, description: str, cta_label: str | None = None, cta_key: str | None = None, lottie_url: str = LOTTIE_EMPTY_BOX_URL):
+    """빈 상태 — Lottie 애니메이션 + 타이틀 + 설명 + 선택적 CTA. 반환: CTA 클릭 여부."""
+    cols = st.columns([1, 2, 1])
+    clicked = False
+    with cols[1]:
+        anim = load_lottie(lottie_url)
+        if anim:
+            st_lottie(anim, height=180, speed=1, loop=True, quality="high")
+        else:
+            # Lottie 실패 시 회색 박스로 fallback
+            st.markdown(
+                f"<div style='height:180px; background:{COLOR_PEARL}; "
+                f"border:1px solid {COLOR_HAIRLINE}; border-radius:18px; "
+                f"display:flex; align-items:center; justify-content:center; "
+                f"color:{COLOR_INK_MUTED_48};'>비어있음</div>",
+                unsafe_allow_html=True,
+            )
+        st.markdown(
+            f"<h3 style='text-align:center; margin-top:1rem; margin-bottom:0.25rem;'>{title}</h3>",
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            f"<p style='text-align:center; color:{COLOR_INK_MUTED_48}; "
+            f"font-size:15px; margin-bottom:1.5rem;'>{description}</p>",
+            unsafe_allow_html=True,
+        )
+        if cta_label and cta_key:
+            btn_cols = st.columns([1, 2, 1])
+            with btn_cols[1]:
+                clicked = st.button(cta_label, key=cta_key, use_container_width=True)
+    return clicked
+
+
+def editable_table(category, columns_config, default_row, eyebrow, title, lead, key_prefix, empty_message: str = "아직 등록된 항목이 없습니다."):
     if title:
         hero(eyebrow, title, lead)
 
@@ -431,13 +773,27 @@ def editable_table(category, columns_config, default_row, eyebrow, title, lead, 
             key=f"{key_prefix}_editor",
         )
         data[category] = edited.to_dict("records")
-    else:
-        st.info("아직 등록된 항목이 없습니다. 아래 '항목 추가' 버튼으로 시작하세요.")
 
-    if st.button("➕ 항목 추가", key=f"{key_prefix}_add"):
-        data[category].append(dict(default_row))
-        save_data(data)
-        st.rerun()
+        if st.button("+  항목 추가", key=f"{key_prefix}_add"):
+            data[category].append(dict(default_row))
+            save_data(data)
+            st.rerun()
+    else:
+        if empty_state(
+            title=empty_message,
+            description="아래 버튼으로 첫 항목을 추가해 보세요.",
+            cta_label="첫 항목 추가",
+            cta_key=f"{key_prefix}_empty_add",
+        ):
+            data[category].append(dict(default_row))
+            save_data(data)
+            st.rerun()
+
+
+# ────────────────────────────────────────────
+# 페이지 라우팅 — 모든 페이지 공통 sub-nav 호출
+# ────────────────────────────────────────────
+sub_nav(page)
 
 
 # ────────────────────────────────────────────
@@ -455,16 +811,38 @@ if page == "자산현황":
     total_assets_gross = savings + real_estate_value + invest + pension
     net_worth = total_assets_gross - loans
 
+    debt_ratio = (loans / total_assets_gross * 100) if total_assets_gross else 0
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric("총 자산", won(total_assets_gross))
-    col2.metric("총 부채", won(loans))
-    col3.metric("순자산", won(net_worth))
-    col4.metric(
-        "부채 비율",
-        f"{(loans / total_assets_gross * 100) if total_assets_gross else 0:.1f}%",
-    )
+    with col1:
+        ui.metric_card(
+            title="총 자산",
+            content=won(total_assets_gross),
+            description=f"예적금·부동산·투자·연금 합산",
+            key="card_total_assets",
+        )
+    with col2:
+        ui.metric_card(
+            title="총 부채",
+            content=won(loans),
+            description="대출·마이너스통장",
+            key="card_total_loans",
+        )
+    with col3:
+        ui.metric_card(
+            title="순자산",
+            content=won(net_worth),
+            description="자산 − 부채",
+            key="card_net_worth",
+        )
+    with col4:
+        ui.metric_card(
+            title="부채 비율",
+            content=f"{debt_ratio:.1f}%",
+            description="총자산 대비 부채",
+            key="card_debt_ratio",
+        )
 
-    st.markdown("<div style='height:3rem;'></div>", unsafe_allow_html=True)
+    sac.divider(label="자산 구성", align="start", color=COLOR_INK_MUTED_48, size="xs", key="dash_div_breakdown")
 
     col_left, col_right = st.columns([1, 1], gap="large")
 
@@ -545,8 +923,10 @@ elif page == "예적금":
             s.get("amount", 0) * s.get("interest_rate", 0) / 100 / 12 for s in data["savings"]
         )
         c1, c2 = st.columns(2)
-        c1.metric("총 예치금액", won(total))
-        c2.metric("월 이자수입(추정)", won(monthly_interest))
+        with c1:
+            ui.metric_card(title="총 예치금액", content=won(total), description=f"{len(data['savings'])}개 상품", key="sav_total")
+        with c2:
+            ui.metric_card(title="월 이자수입(추정)", content=won(monthly_interest), description="연이율 ÷ 12", key="sav_interest")
 
 
 # ────────────────────────────────────────────
@@ -582,9 +962,12 @@ elif page == "부동산":
         total_equity = sum(r.get("market_value", 0) - r.get("loan_balance", 0) for r in data["real_estate"])
         total_rent = sum(r.get("monthly_rent", 0) for r in data["real_estate"])
         c1, c2, c3 = st.columns(3)
-        c1.metric("총 부동산 시가", won(total_value))
-        c2.metric("순자산가치", won(total_equity))
-        c3.metric("월 임대수입", won(total_rent))
+        with c1:
+            ui.metric_card(title="총 부동산 시가", content=won(total_value), description="시장가 기준", key="re_value")
+        with c2:
+            ui.metric_card(title="순자산가치", content=won(total_equity), description="시가 − 대출잔액", key="re_equity")
+        with c3:
+            ui.metric_card(title="월 임대수입", content=won(total_rent), description="실수령 기준", key="re_rent")
 
 
 # ────────────────────────────────────────────
@@ -620,10 +1003,14 @@ elif page == "투자자산":
         profit = value - cost
         return_rate = (profit / cost * 100) if cost > 0 else 0
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("총 매수금액", won(cost))
-        c2.metric("현재 평가금액", won(value))
-        c3.metric("평가손익", won(profit), f"{return_rate:.2f}%")
-        c4.metric("연간 배당수익", won(dividend))
+        with c1:
+            ui.metric_card(title="총 매수금액", content=won(cost), description="원금 합계", key="inv_cost")
+        with c2:
+            ui.metric_card(title="현재 평가금액", content=won(value), description="시가 × 수량", key="inv_value")
+        with c3:
+            ui.metric_card(title="평가손익", content=won(profit), description=f"{return_rate:+.2f}%", key="inv_profit")
+        with c4:
+            ui.metric_card(title="연간 배당수익", content=won(dividend), description="배당 합계", key="inv_div")
 
 
 # ────────────────────────────────────────────
@@ -657,9 +1044,12 @@ elif page == "연금자산":
         total = sum(p.get("balance", 0) for p in data["pension"])
         monthly = sum(p.get("monthly_contribution", 0) for p in data["pension"])
         c1, c2, c3 = st.columns(3)
-        c1.metric("총 연금자산", won(total))
-        c2.metric("월 총 납입액", won(monthly))
-        c3.metric("연간 납입액", won(monthly * 12))
+        with c1:
+            ui.metric_card(title="총 연금자산", content=won(total), description="IRP·DC·연금저축·국민연금", key="pen_total")
+        with c2:
+            ui.metric_card(title="월 총 납입액", content=won(monthly), description="개인+회사", key="pen_monthly")
+        with c3:
+            ui.metric_card(title="연간 납입액", content=won(monthly * 12), description="세액공제 한도 체크용", key="pen_yearly")
 
 elif page == "대출/부채":
     default = {
@@ -695,9 +1085,12 @@ elif page == "대출/부채":
             else 0
         )
         c1, c2, c3 = st.columns(3)
-        c1.metric("총 대출잔액", won(total_balance))
-        c2.metric("월 총 상환액", won(total_monthly))
-        c3.metric("가중평균 이자율", f"{avg_rate:.2f}%")
+        with c1:
+            ui.metric_card(title="총 대출잔액", content=won(total_balance), description="현재 잔액 합계", key="loan_balance")
+        with c2:
+            ui.metric_card(title="월 총 상환액", content=won(total_monthly), description="원리금 합계", key="loan_monthly")
+        with c3:
+            ui.metric_card(title="가중평균 이자율", content=f"{avg_rate:.2f}%", description="잔액 가중 평균", key="loan_rate")
 
 
 # ────────────────────────────────────────────
@@ -727,10 +1120,19 @@ elif page == "월별현금흐름":
     st.markdown("<div style='height:2rem;'></div>", unsafe_allow_html=True)
 
     surplus = total_income - total_expense
+    savings_rate = (surplus / total_income * 100) if total_income else 0
     c1, c2, c3 = st.columns(3)
-    c1.metric("월별 잉여금", won(surplus), delta_color="normal" if surplus >= 0 else "inverse")
-    c2.metric("연간 잉여금", won(surplus * 12))
-    c3.metric("저축률", f"{(surplus / total_income * 100) if total_income else 0:.1f}%")
+    with c1:
+        ui.metric_card(
+            title="월별 잉여금",
+            content=won(surplus),
+            description="흑자" if surplus >= 0 else "적자 — 지출 조정 필요",
+            key="cf_surplus",
+        )
+    with c2:
+        ui.metric_card(title="연간 잉여금", content=won(surplus * 12), description="잉여금 × 12", key="cf_annual")
+    with c3:
+        ui.metric_card(title="저축률", content=f"{savings_rate:.1f}%", description="잉여금 ÷ 총수입", key="cf_rate")
 
     st.markdown("<div style='height:2rem;'></div>", unsafe_allow_html=True)
 
@@ -779,15 +1181,52 @@ elif page == "자산시뮬레이션":
 
     sim = data["simulation"]
 
-    with st.expander("⚙️ 시뮬레이션 가정값", expanded=True):
+    # ── 시나리오 프리셋 (Apple segmented control) ──
+    SCENARIO_PRESETS = {
+        "사용자 정의": None,
+        "보수": {"savings_return": 2.0, "investment_return": 5.0, "real_estate_appreciation": 1.5, "inflation": 3.0},
+        "기본": {"savings_return": 3.5, "investment_return": 7.0, "real_estate_appreciation": 3.0, "inflation": 2.5},
+        "낙관": {"savings_return": 4.5, "investment_return": 10.0, "real_estate_appreciation": 5.0, "inflation": 2.0},
+    }
+    scenario = sac.segmented(
+        items=[sac.SegmentedItem(label=k) for k in SCENARIO_PRESETS.keys()],
+        index=0,
+        label="시나리오 프리셋",
+        size="sm",
+        radius="lg",
+        return_index=False,
+        key="sim_scenario_seg",
+    )
+
+    # 프리셋 변경 시에만 sim dict + 위젯 키 갱신 (사용자 수동 편집 보존)
+    prev_scenario = st.session_state.get("sim_prev_scenario")
+    if scenario != prev_scenario:
+        preset = SCENARIO_PRESETS.get(scenario)
+        if preset is not None:
+            for k, v in preset.items():
+                sim[k] = v
+                widget_key = f"sim_input_{k}"
+                if widget_key in st.session_state:
+                    st.session_state[widget_key] = v
+        st.session_state["sim_prev_scenario"] = scenario
+
+    with st.expander("시뮬레이션 가정값", expanded=True):
         c1, c2, c3, c4, c5 = st.columns(5)
-        sim["savings_return"] = c1.number_input("예적금 수익률(%)", value=float(sim["savings_return"]), step=0.1)
-        sim["investment_return"] = c2.number_input("투자자산 수익률(%)", value=float(sim["investment_return"]), step=0.1)
-        sim["real_estate_appreciation"] = c3.number_input(
-            "부동산 상승률(%)", value=float(sim["real_estate_appreciation"]), step=0.1
+        sim["savings_return"] = c1.number_input(
+            "예적금 수익률(%)", value=float(sim["savings_return"]), step=0.1, key="sim_input_savings_return"
         )
-        sim["inflation"] = c4.number_input("물가상승률(%)", value=float(sim["inflation"]), step=0.1)
-        sim["years"] = c5.number_input("시뮬레이션 기간(년)", value=int(sim["years"]), step=1, min_value=1, max_value=50)
+        sim["investment_return"] = c2.number_input(
+            "투자자산 수익률(%)", value=float(sim["investment_return"]), step=0.1, key="sim_input_investment_return"
+        )
+        sim["real_estate_appreciation"] = c3.number_input(
+            "부동산 상승률(%)", value=float(sim["real_estate_appreciation"]), step=0.1, key="sim_input_real_estate_appreciation"
+        )
+        sim["inflation"] = c4.number_input(
+            "물가상승률(%)", value=float(sim["inflation"]), step=0.1, key="sim_input_inflation"
+        )
+        sim["years"] = c5.number_input(
+            "시뮬레이션 기간(년)", value=int(sim["years"]), step=1, min_value=1, max_value=50, key="sim_input_years"
+        )
 
     # 현재값
     savings_now = total_savings()
@@ -1023,77 +1462,110 @@ elif page == "연도별 이력":
 
         st.subheader(f"{int(latest['연도'])}년 핵심 지표")
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("총수입", won(latest["전체수입"]), f"{salary_growth:+.0f}% vs {int(first['연도'])}")
-        c2.metric("카드사용", won(latest["카드사용합계"]), f"{spending_growth:+.0f}% vs {int(first['연도'])}")
-        c3.metric("4대보험 부담", won(latest["4대보험합계"]))
-        c4.metric("결정세액", won(latest["결정세액"]))
+        with c1:
+            ui.metric_card(
+                title="총수입",
+                content=won(latest["전체수입"]),
+                description=f"{salary_growth:+.0f}% vs {int(first['연도'])}",
+                key="hist_card_income",
+            )
+        with c2:
+            ui.metric_card(
+                title="카드사용",
+                content=won(latest["카드사용합계"]),
+                description=f"{spending_growth:+.0f}% vs {int(first['연도'])}",
+                key="hist_card_spending",
+            )
+        with c3:
+            ui.metric_card(
+                title="4대보험 부담",
+                content=won(latest["4대보험합계"]),
+                description="국민연금·건강·고용",
+                key="hist_card_insurance",
+            )
+        with c4:
+            ui.metric_card(
+                title="결정세액",
+                content=won(latest["결정세액"]),
+                description="연말정산 후 산출",
+                key="hist_card_tax",
+            )
 
-        st.markdown("<div style='height:2rem;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='height:1.5rem;'></div>", unsafe_allow_html=True)
 
-        # ── 차트 1: 연봉 추이 ──
-        fig = go.Figure()
-        fig.add_trace(go.Scatter(
-            x=df["연도"], y=df["총급여"], name="급여+상여",
-            line=dict(color=COLOR_PRIMARY, width=3),
-            mode="lines+markers", marker=dict(size=8),
-        ))
-        fig.add_trace(go.Scatter(
-            x=df["연도"], y=df["비과세식대"], name="비과세 식대",
-            line=dict(color=COLOR_INK_MUTED_48, width=2, dash="dot"),
-            mode="lines+markers", marker=dict(size=6),
-        ))
-        apple_plotly_layout(fig, title="연봉 추이 (6년)")
-        fig.update_layout(yaxis_tickformat=",.0f", height=320, hovermode="x unified")
-        st.plotly_chart(fig, use_container_width=True)
+        # ── 차트들 — shadcn tabs로 분류 ──
+        history_tab = ui.tabs(
+            options=["수입·소비", "보험·세금"],
+            default_value="수입·소비",
+            key="history_tabs",
+        )
 
-        # ── 차트 2: 카드 사용 추이 (스택) ──
-        fig = go.Figure()
-        fig.add_trace(go.Bar(x=df["연도"], y=df["신용카드"], name="신용카드", marker_color=COLOR_PRIMARY))
-        fig.add_trace(go.Bar(x=df["연도"], y=df["직불카드"], name="직불카드", marker_color="#2997ff"))
-        fig.add_trace(go.Bar(x=df["연도"], y=df["현금영수증"], name="현금영수증", marker_color=COLOR_INK_MUTED_48))
-        apple_plotly_layout(fig, title="카드 · 현금 사용 추이")
-        fig.update_layout(barmode="stack", yaxis_tickformat=",.0f", height=320, hovermode="x unified", bargap=0.35)
-        st.plotly_chart(fig, use_container_width=True)
-
-        # ── 차트 3: 보험료/의료비 추이 ──
-        col_a, col_b = st.columns(2, gap="large")
-        with col_a:
+        if history_tab == "수입·소비":
+            # 차트 1: 연봉 추이
             fig = go.Figure()
             fig.add_trace(go.Scatter(
-                x=df["연도"], y=df["보장성보험료"], name="보장성 보험료",
-                line=dict(color=COLOR_PRIMARY, width=2.5), mode="lines+markers",
-                fill="tozeroy", fillcolor="rgba(0, 102, 204, 0.12)",
+                x=df["연도"], y=df["총급여"], name="급여+상여",
+                line=dict(color=COLOR_PRIMARY, width=3),
+                mode="lines+markers", marker=dict(size=8),
             ))
-            apple_plotly_layout(fig, title="보장성 보험료 (연간)")
-            fig.update_layout(yaxis_tickformat=",.0f", height=280)
-            st.plotly_chart(fig, use_container_width=True)
-        with col_b:
-            fig = go.Figure()
             fig.add_trace(go.Scatter(
-                x=df["연도"], y=df["의료비"], name="의료비",
-                line=dict(color=COLOR_INK, width=2.5), mode="lines+markers",
-                fill="tozeroy", fillcolor="rgba(29, 29, 31, 0.08)",
+                x=df["연도"], y=df["비과세식대"], name="비과세 식대",
+                line=dict(color=COLOR_INK_MUTED_48, width=2, dash="dot"),
+                mode="lines+markers", marker=dict(size=6),
             ))
-            apple_plotly_layout(fig, title="의료비 (연간)")
-            fig.update_layout(yaxis_tickformat=",.0f", height=280)
+            apple_plotly_layout(fig, title="연봉 추이 (6년)")
+            fig.update_layout(yaxis_tickformat=",.0f", height=320, hovermode="x unified")
             st.plotly_chart(fig, use_container_width=True)
 
-        # ── 차트 4: 4대보험 적립 ──
-        fig = go.Figure()
-        fig.add_trace(go.Bar(x=df["연도"], y=df["국민연금"], name="국민연금", marker_color=COLOR_PRIMARY))
-        fig.add_trace(go.Bar(x=df["연도"], y=df["건강보험"], name="건강보험", marker_color=COLOR_INK_MUTED_48))
-        fig.add_trace(go.Bar(x=df["연도"], y=df["고용보험"], name="고용보험", marker_color="#2997ff"))
-        apple_plotly_layout(fig, title="4대보험 본인 부담 추이")
-        fig.update_layout(barmode="stack", yaxis_tickformat=",.0f", height=320, hovermode="x unified", bargap=0.35)
-        st.plotly_chart(fig, use_container_width=True)
+            # 차트 2: 카드 사용 추이 (스택)
+            fig = go.Figure()
+            fig.add_trace(go.Bar(x=df["연도"], y=df["신용카드"], name="신용카드", marker_color=COLOR_PRIMARY))
+            fig.add_trace(go.Bar(x=df["연도"], y=df["직불카드"], name="직불카드", marker_color="#2997ff"))
+            fig.add_trace(go.Bar(x=df["연도"], y=df["현금영수증"], name="현금영수증", marker_color=COLOR_INK_MUTED_48))
+            apple_plotly_layout(fig, title="카드 · 현금 사용 추이")
+            fig.update_layout(barmode="stack", yaxis_tickformat=",.0f", height=320, hovermode="x unified", bargap=0.35)
+            st.plotly_chart(fig, use_container_width=True)
 
-        # ── 차트 5: 환급액 & 결정세액 ──
-        fig = go.Figure()
-        fig.add_trace(go.Bar(x=df["연도"], y=df["환급액"], name="환급액", marker_color=COLOR_PRIMARY))
-        fig.add_trace(go.Bar(x=df["연도"], y=df["결정세액"], name="결정세액", marker_color=COLOR_INK))
-        apple_plotly_layout(fig, title="결정세액 · 환급액 (대웅 이직 후 결정세액 발생)")
-        fig.update_layout(barmode="group", yaxis_tickformat=",.0f", height=300, bargap=0.25)
-        st.plotly_chart(fig, use_container_width=True)
+        elif history_tab == "보험·세금":
+            # 차트 3: 보험료/의료비 추이
+            col_a, col_b = st.columns(2, gap="large")
+            with col_a:
+                fig = go.Figure()
+                fig.add_trace(go.Scatter(
+                    x=df["연도"], y=df["보장성보험료"], name="보장성 보험료",
+                    line=dict(color=COLOR_PRIMARY, width=2.5), mode="lines+markers",
+                    fill="tozeroy", fillcolor="rgba(0, 102, 204, 0.12)",
+                ))
+                apple_plotly_layout(fig, title="보장성 보험료 (연간)")
+                fig.update_layout(yaxis_tickformat=",.0f", height=280)
+                st.plotly_chart(fig, use_container_width=True)
+            with col_b:
+                fig = go.Figure()
+                fig.add_trace(go.Scatter(
+                    x=df["연도"], y=df["의료비"], name="의료비",
+                    line=dict(color=COLOR_INK, width=2.5), mode="lines+markers",
+                    fill="tozeroy", fillcolor="rgba(29, 29, 31, 0.08)",
+                ))
+                apple_plotly_layout(fig, title="의료비 (연간)")
+                fig.update_layout(yaxis_tickformat=",.0f", height=280)
+                st.plotly_chart(fig, use_container_width=True)
+
+            # 차트 4: 4대보험 적립
+            fig = go.Figure()
+            fig.add_trace(go.Bar(x=df["연도"], y=df["국민연금"], name="국민연금", marker_color=COLOR_PRIMARY))
+            fig.add_trace(go.Bar(x=df["연도"], y=df["건강보험"], name="건강보험", marker_color=COLOR_INK_MUTED_48))
+            fig.add_trace(go.Bar(x=df["연도"], y=df["고용보험"], name="고용보험", marker_color="#2997ff"))
+            apple_plotly_layout(fig, title="4대보험 본인 부담 추이")
+            fig.update_layout(barmode="stack", yaxis_tickformat=",.0f", height=320, hovermode="x unified", bargap=0.35)
+            st.plotly_chart(fig, use_container_width=True)
+
+            # 차트 5: 환급액 & 결정세액
+            fig = go.Figure()
+            fig.add_trace(go.Bar(x=df["연도"], y=df["환급액"], name="환급액", marker_color=COLOR_PRIMARY))
+            fig.add_trace(go.Bar(x=df["연도"], y=df["결정세액"], name="결정세액", marker_color=COLOR_INK))
+            apple_plotly_layout(fig, title="결정세액 · 환급액 (대웅 이직 후 결정세액 발생)")
+            fig.update_layout(barmode="group", yaxis_tickformat=",.0f", height=300, bargap=0.25)
+            st.plotly_chart(fig, use_container_width=True)
 
         # ── 누적 통계 ──
         st.subheader("6년 누적")

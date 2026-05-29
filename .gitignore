@@ -9,6 +9,20 @@ wheels/
 # Virtual environments
 .venv
 
-# Personal data
+# Personal data — 절대 commit 금지
 data.json
 history.json
+docs/USER_PROFILE.md
+.env
+.streamlit/secrets.toml
+
+# Auto-backup snapshots (개인 데이터)
+backup/
+
+# Planning artifacts
+tasks/
+
+# IDE
+.vscode/
+.idea/
+.DS_Store

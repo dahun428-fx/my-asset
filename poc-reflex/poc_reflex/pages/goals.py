@@ -1,0 +1,197 @@
+"""목표관리 — 재무 목표별 진행률 카드 (읽기 전용).
+
+savings/real_estate 표준 패턴 + progress bar (HTML/CSS).
+- 좌상단: 목표명 + ₩target_amount caption
+- 우상단: 진행률 % (큰 숫자, 100% 이상이면 GAIN_GREEN + 체크 아이콘)
+- 하단: progress bar 6px, width = current/target * 100% (clamp 100)
+- 카드 하단 메타: ₩current / ₩target
+- 빈 상태: empty_state
+"""
+
+from __future__ import annotations
+
+import reflex as rx
+
+from ..components import empty_state, hero, metric_card, section_label
+from ..state import State
+from ..styles import (
+    COLOR_CANVAS,
+    COLOR_DIVIDER_SOFT,
+    COLOR_HAIRLINE,
+    COLOR_INK,
+    COLOR_INK_MUTED_48,
+    COLOR_INK_MUTED_80,
+    COLOR_PEARL,
+    COLOR_PRIMARY,
+    GAIN_GREEN,
+    TABULAR_NUMS_STYLE,
+)
+
+
+def _progress_bar(pct: rx.Var, achieved: rx.Var) -> rx.Component:
+    """6px 막대. width = pct% (100 클램프). 달성 시 녹색."""
+    clamped = rx.cond(pct > 100, 100, rx.cond(pct < 0, 0, pct))
+    width_css = clamped.to_string() + "%"
+    return rx.box(
+        rx.box(
+            width=width_css,
+            height="100%",
+            bg=rx.cond(achieved, GAIN_GREEN, COLOR_PRIMARY),
+            border_radius="9999px",
+            transition="width 0.4s ease",
+        ),
+        width="100%",
+        height="6px",
+        bg=COLOR_DIVIDER_SOFT,
+        border_radius="9999px",
+        overflow="hidden",
+        margin_top="1rem",
+    )
+
+
+def _goal_card(goal: rx.Var) -> rx.Component:
+    """단일 목표 카드."""
+    target = goal["target_amount"].to(int)
+    current = goal["current_amount"].to(int)
+
+    # 0 나누기 방지
+    safe_target = rx.cond(target > 0, target, 1)
+    pct = current * 100 / safe_target
+    achieved = pct >= 100
+
+    return rx.box(
+        rx.vstack(
+            # ─── 상단: 좌측(이름/목표액) ↔ 우측(진행률 %) ───
+            rx.hstack(
+                rx.vstack(
+                    rx.text(
+                        "GOAL",
+                        size="1",
+                        weight="bold",
+                        color=COLOR_PRIMARY,
+                        text_transform="uppercase",
+                        letter_spacing="0.04em",
+                    ),
+                    rx.text(
+                        goal["name"].to_string(),
+                        color=COLOR_INK,
+                        style={
+                            "font_size": "20px",
+                            "font_weight": "600",
+                            "line_height": "1.2",
+                            "letter_spacing": "-0.01em",
+                            "margin_top": "4px",
+                            "text_decoration": "none",
+                        },
+                    ),
+                    rx.text(
+                        "₩" + target.to_string(),
+                        size="1",
+                        color=COLOR_INK_MUTED_48,
+                        margin_top="0.25rem",
+                        style=TABULAR_NUMS_STYLE,
+                    ),
+                    spacing="0",
+                    align="start",
+                ),
+                rx.spacer(),
+                rx.hstack(
+                    rx.cond(
+                        achieved,
+                        rx.icon("circle-check", size=22, color=GAIN_GREEN),
+                        rx.fragment(),
+                    ),
+                    rx.text(
+                        pct.to(int).to_string() + "%",
+                        color=rx.cond(achieved, GAIN_GREEN, COLOR_INK),
+                        style={
+                            "font_size": "28px",
+                            "font_weight": "600",
+                            "line_height": "1.1",
+                            "letter_spacing": "-0.02em",
+                            "text_decoration": "none",
+                            "white_space": "nowrap",
+                            **TABULAR_NUMS_STYLE,
+                        },
+                    ),
+                    spacing="2",
+                    align="center",
+                ),
+                width="100%",
+                align="start",
+                spacing="3",
+                wrap="wrap",
+            ),
+            # ─── progress bar ───
+            _progress_bar(pct, achieved),
+            # ─── 하단 메타: 현재 / 목표 ───
+            rx.text(
+                "₩"
+                + current.to_string()
+                + "  /  ₩"
+                + target.to_string(),
+                size="1",
+                color=COLOR_INK_MUTED_80,
+                margin_top="0.75rem",
+                style=TABULAR_NUMS_STYLE,
+            ),
+            rx.cond(
+                goal["target_date"],
+                rx.text(
+                    "목표일 " + goal["target_date"].to_string(),
+                    size="1",
+                    color=COLOR_INK_MUTED_48,
+                    margin_top="0.25rem",
+                ),
+                rx.fragment(),
+            ),
+            spacing="0",
+            align="stretch",
+            width="100%",
+        ),
+        padding={"initial": "20px", "md": "24px"},
+        bg=COLOR_PEARL,
+        border=f"1px solid {COLOR_HAIRLINE}",
+        border_radius="18px",
+        width="100%",
+        transition="background-color 0.18s ease",
+        _hover={"background_color": COLOR_CANVAS},
+    )
+
+
+def page() -> rx.Component:
+    return rx.vstack(
+        hero("Goals", "목표관리", "가까이 갈수록 선명해지는 미래."),
+        rx.cond(
+            State.goals.length() == 0,
+            empty_state(
+                "아직 목표가 없습니다.",
+                "data.json에서 추가하세요.",
+            ),
+            rx.vstack(
+                rx.foreach(State.goals, _goal_card),
+                spacing="3",
+                width="100%",
+            ),
+        ),
+        section_label("요약"),
+        rx.grid(
+            metric_card(
+                "등록된 목표 수",
+                State.goals.length().to_string() + "개",
+                "활성 재무 목표",
+                accent=True,
+            ),
+            metric_card(
+                "평균 진행률",
+                "—",
+                "상세 계산은 추후 제공",
+            ),
+            columns={"initial": "1", "xs": "2", "md": "3"},
+            spacing={"initial": "3", "md": "4"},
+            width="100%",
+        ),
+        width="100%",
+        spacing="0",
+        align="stretch",
+    )

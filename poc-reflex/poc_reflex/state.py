@@ -1,0 +1,420 @@
+"""Central State — 자산·부채·현금흐름·시뮬·목표 + history. MongoDB(db.py) 백엔드."""
+
+from __future__ import annotations
+
+import reflex as rx
+
+from . import backend
+
+# 시뮬레이션 기본 가정값 (DB에 값이 없을 때 fallback)
+_DEFAULT_SIMULATION = {
+    "savings_return": 3.5,
+    "investment_return": 7.0,
+    "real_estate_appreciation": 3.0,
+    "inflation": 2.5,
+    "years": 30,
+}
+
+
+class State(rx.State):
+    """앱 전역 상태. 데이터는 load_from_db()로 MongoDB에서 지연 로드."""
+
+    # ─── 데이터 (초기엔 빈 값; load_from_db에서 채움) ───
+    savings: list[dict] = []
+    real_estate: list[dict] = []
+    investments: list[dict] = []
+    pension: list[dict] = []
+    loans: list[dict] = []
+    cashflow: dict = {"income": {}, "expense": {}}
+    simulation: dict = dict(_DEFAULT_SIMULATION)
+    goals: list[dict] = []
+    history_data: dict = {}
+
+    # ─── 로드 상태 ───
+    loaded: bool = False
+    connection_error: str = ""
+
+    # ─── UI 상태 ───
+    unsaved: bool = False
+    last_saved_seconds_ago: int = 0
+    sim_scenario: str = "사용자 정의"
+    theme_mode: str = "light"  # light | dark | system
+    onboarding_dismissed: bool = False
+    drawer_open: bool = False  # xs/sm 햄버거 drawer
+
+    @rx.event
+    def cycle_theme(self):
+        order = {"light": "dark", "dark": "system", "system": "light"}
+        self.theme_mode = order.get(self.theme_mode, "light")
+
+    @rx.event
+    def dismiss_onboarding(self):
+        self.onboarding_dismissed = True
+
+    @rx.event
+    def show_onboarding(self):
+        self.onboarding_dismissed = False
+
+    @rx.event
+    def toggle_drawer(self):
+        self.drawer_open = not self.drawer_open
+
+    @rx.event
+    def close_drawer(self):
+        self.drawer_open = False
+
+    # ─── 데이터 로드/저장 (MongoDB) ───
+    @rx.event
+    def load_from_db(self):
+        """페이지 진입 시 1회 MongoDB에서 데이터 로드. 실패해도 앱은 빈 상태로 렌더."""
+        if self.loaded:
+            return
+        try:
+            data = backend.get_data()
+            self.savings = data.get("savings", [])
+            self.real_estate = data.get("real_estate", [])
+            self.investments = data.get("investments", [])
+            self.pension = data.get("pension", [])
+            self.loans = data.get("loans", [])
+            self.cashflow = data.get("cashflow", {"income": {}, "expense": {}})
+            self.simulation = {**_DEFAULT_SIMULATION, **data.get("simulation", {})}
+            self.goals = data.get("goals", [])
+            self.history_data = backend.get_history()
+            self.loaded = True
+            self.connection_error = ""
+        except Exception as e:  # noqa: BLE001 — 연결 실패 등 모든 예외를 배너로 surface
+            self.connection_error = f"데이터를 불러오지 못했습니다: {e}"
+
+    @rx.event
+    def reload_from_db(self):
+        """DB에서 강제로 다시 읽기."""
+        self.loaded = False
+        return State.load_from_db
+
+    @rx.event
+    def save(self):
+        """현재 상태를 MongoDB에 저장."""
+        data = {
+            "savings": self.savings,
+            "real_estate": self.real_estate,
+            "investments": self.investments,
+            "pension": self.pension,
+            "loans": self.loans,
+            "cashflow": self.cashflow,
+            "simulation": self.simulation,
+            "goals": self.goals,
+        }
+        try:
+            backend.save_data(data)
+            self.unsaved = False
+            self.last_saved_seconds_ago = 0
+            return rx.toast.success("저장 완료")
+        except Exception as e:  # noqa: BLE001
+            return rx.toast.error(f"저장 실패: {e}")
+
+    @rx.event
+    def mark_dirty(self):
+        self.unsaved = True
+
+    # ─── 합계 ───
+    @rx.var
+    def total_savings(self) -> int:
+        return sum(int(s.get("amount", 0) or 0) for s in self.savings)
+
+    @rx.var
+    def total_real_estate_value(self) -> int:
+        return sum(int(r.get("market_value", 0) or 0) for r in self.real_estate)
+
+    @rx.var
+    def total_real_estate_equity(self) -> int:
+        return sum(
+            int(r.get("market_value", 0) or 0) - int(r.get("loan_balance", 0) or 0)
+            for r in self.real_estate
+        )
+
+    @rx.var
+    def total_investments(self) -> int:
+        return sum(
+            int(i.get("quantity", 0) or 0) * int(i.get("current_price", 0) or 0)
+            for i in self.investments
+        )
+
+    @rx.var
+    def total_pension(self) -> int:
+        return sum(int(p.get("balance", 0) or 0) for p in self.pension)
+
+    @rx.var
+    def total_loans(self) -> int:
+        return sum(int(l.get("balance", 0) or 0) for l in self.loans)
+
+    @rx.var
+    def total_assets_gross(self) -> int:
+        return (
+            self.total_savings
+            + self.total_real_estate_value
+            + self.total_investments
+            + self.total_pension
+        )
+
+    @rx.var
+    def net_worth(self) -> int:
+        return self.total_assets_gross - self.total_loans
+
+    @rx.var
+    def debt_ratio_pct(self) -> float:
+        if self.total_assets_gross == 0:
+            return 0.0
+        return self.total_loans / self.total_assets_gross * 100
+
+    @rx.var
+    def total_income(self) -> int:
+        return sum(int(v or 0) for v in self.cashflow.get("income", {}).values())
+
+    @rx.var
+    def total_expense(self) -> int:
+        return sum(int(v or 0) for v in self.cashflow.get("expense", {}).values())
+
+    @rx.var
+    def monthly_surplus(self) -> int:
+        return self.total_income - self.total_expense
+
+    @rx.var
+    def savings_rate_pct(self) -> float:
+        if self.total_income == 0:
+            return 0.0
+        return self.monthly_surplus / self.total_income * 100
+
+    # ─── 포맷된 ₩ 문자열 (Reflex Var는 int() 캐스팅이 안 되므로 State에서 포맷) ───
+    @rx.var
+    def won_total_savings(self) -> str:
+        return f"₩{self.total_savings:,}"
+
+    @rx.var
+    def won_total_real_estate_value(self) -> str:
+        return f"₩{self.total_real_estate_value:,}"
+
+    @rx.var
+    def won_total_real_estate_equity(self) -> str:
+        return f"₩{self.total_real_estate_equity:,}"
+
+    @rx.var
+    def won_total_investments(self) -> str:
+        return f"₩{self.total_investments:,}"
+
+    @rx.var
+    def won_total_pension(self) -> str:
+        return f"₩{self.total_pension:,}"
+
+    @rx.var
+    def won_total_loans(self) -> str:
+        return f"₩{self.total_loans:,}"
+
+    @rx.var
+    def won_total_assets_gross(self) -> str:
+        return f"₩{self.total_assets_gross:,}"
+
+    @rx.var
+    def won_net_worth(self) -> str:
+        return f"₩{self.net_worth:,}"
+
+    @rx.var
+    def won_total_income(self) -> str:
+        return f"₩{self.total_income:,}"
+
+    @rx.var
+    def won_total_expense(self) -> str:
+        return f"₩{self.total_expense:,}"
+
+    @rx.var
+    def won_monthly_surplus(self) -> str:
+        return f"₩{self.monthly_surplus:,}"
+
+    @rx.var
+    def won_annual_surplus(self) -> str:
+        return f"₩{self.monthly_surplus * 12:,}"
+
+    @rx.var
+    def debt_ratio_str(self) -> str:
+        return f"{self.debt_ratio_pct:.1f}%"
+
+    @rx.var
+    def savings_rate_str(self) -> str:
+        return f"{self.savings_rate_pct:.1f}%"
+
+    # ─── M단위 축약 vars (큰 숫자 가독성 — Hero metric용) ───
+    @staticmethod
+    def _short_won(n: int) -> str:
+        """₩XXX,XXX → ₩XXX.XM 형식. 1억(₩100M) 이상부터 축약."""
+        if abs(n) >= 100_000_000:
+            return f"₩{n / 100_000_000:.1f}억"
+        if abs(n) >= 10_000_000:
+            return f"₩{n / 10_000_000:.1f}천만"
+        return f"₩{n:,}"
+
+    @rx.var
+    def won_total_assets_gross_short(self) -> str:
+        return State._short_won(self.total_assets_gross)
+
+    @rx.var
+    def won_total_loans_short(self) -> str:
+        return State._short_won(self.total_loans)
+
+    @rx.var
+    def won_net_worth_short(self) -> str:
+        return State._short_won(self.net_worth)
+
+    # ─── 마이너스통장 사용률 (R03/R04 알림 기반) ───
+    @rx.var
+    def credit_line_usage_pct(self) -> float:
+        for loan in self.loans:
+            if loan.get("type") == "마이너스통장":
+                limit = loan.get("credit_limit", 0) or 0
+                balance = loan.get("balance", 0) or 0
+                if limit > 0:
+                    return balance / limit * 100
+        return 0.0
+
+    @rx.var
+    def credit_line_usage_str(self) -> str:
+        if self.credit_line_usage_pct == 0:
+            return "—"
+        return f"{self.credit_line_usage_pct:.0f}%"
+
+    # ─── 가중평균 이자율 ───
+    @rx.var
+    def weighted_avg_loan_rate(self) -> float:
+        total = self.total_loans
+        if total == 0:
+            return 0.0
+        weighted = sum(
+            (l.get("balance", 0) or 0) * (l.get("interest_rate", 0) or 0)
+            for l in self.loans
+        )
+        return weighted / total
+
+    @rx.var
+    def weighted_avg_loan_rate_str(self) -> str:
+        return f"{self.weighted_avg_loan_rate:.2f}%"
+
+    # ─── 월 총 상환액 ───
+    @rx.var
+    def monthly_loan_payment(self) -> int:
+        return sum(int(l.get("monthly_payment", 0) or 0) for l in self.loans)
+
+    @rx.var
+    def won_monthly_loan_payment(self) -> str:
+        return f"₩{self.monthly_loan_payment:,}"
+
+    # ─── 월 이자수입 추정 (적금 기반) ───
+    @rx.var
+    def estimated_monthly_interest(self) -> int:
+        return int(sum(
+            (s.get("amount", 0) or 0) * (s.get("interest_rate", 0) or 0) / 100 / 12
+            for s in self.savings
+        ))
+
+    @rx.var
+    def won_estimated_monthly_interest(self) -> str:
+        return f"₩{self.estimated_monthly_interest:,}"
+
+    # ─── 월 임대수입 합계 ───
+    @rx.var
+    def total_monthly_rent(self) -> int:
+        return sum(int(r.get("monthly_rent", 0) or 0) for r in self.real_estate)
+
+    @rx.var
+    def won_total_monthly_rent(self) -> str:
+        return f"₩{self.total_monthly_rent:,}"
+
+    # ─── 부동산 평가차익 ───
+    @rx.var
+    def real_estate_appreciation(self) -> int:
+        return sum(
+            int(r.get("market_value", 0) or 0) - int(r.get("purchase_price", 0) or 0)
+            for r in self.real_estate
+        )
+
+    @rx.var
+    def won_real_estate_appreciation(self) -> str:
+        return f"₩{self.real_estate_appreciation:,}"
+
+    # ─── 투자 매수금액·손익·수익률 ───
+    @rx.var
+    def total_investment_cost(self) -> int:
+        return sum(
+            int(i.get("quantity", 0) or 0) * int(i.get("purchase_price", 0) or 0)
+            for i in self.investments
+        )
+
+    @rx.var
+    def won_total_investment_cost(self) -> str:
+        return f"₩{self.total_investment_cost:,}"
+
+    @rx.var
+    def investment_profit(self) -> int:
+        return self.total_investments - self.total_investment_cost
+
+    @rx.var
+    def won_investment_profit(self) -> str:
+        return f"₩{self.investment_profit:,}"
+
+    @rx.var
+    def investment_return_rate(self) -> float:
+        if self.total_investment_cost == 0:
+            return 0.0
+        return self.investment_profit / self.total_investment_cost * 100
+
+    @rx.var
+    def investment_return_rate_str(self) -> str:
+        return f"{self.investment_return_rate:+.2f}%"
+
+    # ─── 연간 배당 ───
+    @rx.var
+    def annual_dividend(self) -> int:
+        return sum(int(i.get("annual_dividend", 0) or 0) for i in self.investments)
+
+    @rx.var
+    def won_annual_dividend(self) -> str:
+        return f"₩{self.annual_dividend:,}"
+
+    # ─── 연금 월 납입 합계 ───
+    @rx.var
+    def monthly_pension_contribution(self) -> int:
+        return sum(int(p.get("monthly_contribution", 0) or 0) for p in self.pension)
+
+    @rx.var
+    def won_monthly_pension_contribution(self) -> str:
+        return f"₩{self.monthly_pension_contribution:,}"
+
+    @rx.var
+    def annual_pension_contribution(self) -> int:
+        return self.monthly_pension_contribution * 12
+
+    @rx.var
+    def won_annual_pension_contribution(self) -> str:
+        return f"₩{self.annual_pension_contribution:,}"
+
+    # ─── 알림 (R03/R04/R15 기반 critical 카운트) ───
+    @rx.var
+    def alert_count(self) -> int:
+        n = 0
+        # R03: 마이너스통장 70% 이상
+        if self.credit_line_usage_pct >= 70:
+            n += 1
+        # R15: 주담대 본인명의·세대주·만기15+ 충족 시 정보 알림
+        for loan in self.loans:
+            if loan.get("type") == "주택담보대출" and loan.get("is_owner_resident"):
+                n += 1
+                break
+        # 부채비율 50% 초과
+        if self.debt_ratio_pct > 50:
+            n += 1
+        # 저축률 10% 미만
+        if 0 < self.savings_rate_pct < 10:
+            n += 1
+        return n
+
+    # ─── History (read-only) ───
+    @rx.var
+    def history(self) -> dict:
+        return self.history_data

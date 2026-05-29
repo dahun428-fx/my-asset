@@ -6,5 +6,19 @@ requires-python = ">=3.12"
 dependencies = [
     "pandas>=3.0.3",
     "plotly>=6.7.0",
+    "pymongo>=4.17.0",
+    "python-dotenv>=1.2.2",
+    "requests>=2.34.2",
     "streamlit>=1.57.0",
+    "streamlit-aggrid>=1.2.1.post2",
+    "streamlit-antd-components>=0.3.2",
+    "streamlit-extras>=1.6.0",
+    "streamlit-lottie>=0.0.5",
+    "streamlit-option-menu>=0.4.0",
+    "streamlit-shadcn-ui>=0.1.19",
+]
+
+[tool.uv.workspace]
+members = [
+    "poc-reflex",
 ]

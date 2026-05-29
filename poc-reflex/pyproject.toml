@@ -1,0 +1,11 @@
+[project]
+name = "poc-reflex"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.12"
+dependencies = [
+    "plotly>=6.7.0",
+    "pymongo>=4.17.0",
+    "python-dotenv>=1.2.2",
+    "reflex>=0.9.3",
+]

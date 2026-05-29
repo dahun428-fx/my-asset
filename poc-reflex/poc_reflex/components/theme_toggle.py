@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..styles import COLOR_INK, COLOR_INK_MUTED_48
+from ..styles import COLOR_INK, COLOR_INK_MUTED_48, COLOR_PRIMARY
 
 
 def _next_theme(current: str) -> str:
@@ -63,12 +63,17 @@ def theme_toggle(
             _hover={"background": "rgba(0,0,0,0.04)"},
         )
 
-    # with-label
+    # with-label — light(기본)이 아니면 accent 색으로 active 상태 강조
+    accent = (
+        rx.cond(current_theme != "light", COLOR_PRIMARY, COLOR_INK_MUTED_48)
+        if isinstance(current_theme, rx.Var)
+        else (COLOR_PRIMARY if current_theme != "light" else COLOR_INK_MUTED_48)
+    )
     return rx.hstack(
-        rx.icon(icon_name, size=16, color=COLOR_INK_MUTED_48),
+        rx.icon(icon_name, size=16, color=accent),
         rx.text(
             label,
-            color=COLOR_INK_MUTED_48,
+            color=accent,
             style={"font_size": "13px"},
         ),
         on_click=on_toggle,

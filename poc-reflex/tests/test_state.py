@@ -111,5 +111,55 @@ def test_set_sim_marks_custom():
     assert st.sim_scenario == "사용자 정의"
 
 
+def test_set_income_updates_total_and_surplus():
+    st = make_state()
+    st.cashflow = {"income": {"급여": 0}, "expense": {"식비": 1000}}
+    st.set_income("급여", "3000")
+    assert st.total_income == 3000
+    assert st.monthly_surplus == 2000
+
+
+# ─── 시뮬레이션 / 이력 reactive vars ───
+def test_sim_projection_spans_years():
+    st = make_state()
+    st.savings = [{"amount": 1_000_000}]
+    st.simulation = {"savings_return": 3.0, "investment_return": 5.0,
+                     "real_estate_appreciation": 2.0, "inflation": 2.0, "years": 10}
+    # 시작 연도 + 10년 = 마지막 연도가 시작보다 10 큼
+    assert st.sim_final_year - st._sim_rows[0]["연도"] == 10
+    assert len(st._sim_rows) == 11
+
+
+_SAMPLE_HISTORY = {
+    "2023": {"income": {"salary": 40_000_000, "bonus": 0, "total": 42_000_000},
+             "deductions": {"national_pension": 1_000_000, "health_insurance": 800_000, "employment_insurance": 200_000},
+             "spending": {"credit_card": 10_000_000, "debit_card": 0, "cash_receipt": 0, "total": 10_000_000},
+             "expenses": {"insurance_premium": 600_000, "medical": 200_000, "donation": 0},
+             "tax": {"determined": 500_000, "refund_amount": 100_000, "smb_youth_reduction": 0}},
+    "2024": {"income": {"salary": 44_000_000, "bonus": 0, "total": 46_000_000},
+             "deductions": {"national_pension": 1_100_000, "health_insurance": 900_000, "employment_insurance": 220_000},
+             "spending": {"credit_card": 12_000_000, "debit_card": 0, "cash_receipt": 0, "total": 12_000_000},
+             "expenses": {"insurance_premium": 700_000, "medical": 300_000, "donation": 0},
+             "tax": {"determined": 600_000, "refund_amount": 150_000, "smb_youth_reduction": 0}},
+}
+
+
+def test_history_metrics_and_flags():
+    st = make_state()
+    st.history_data = _SAMPLE_HISTORY
+    assert st.has_history is True
+    m = st.history_metrics
+    assert m["latest_year"] == "2024"
+    assert m["income"] == "₩46,000,000"
+    assert m["cum_income"] == "₩88,000,000"
+
+
+def test_net_worth_proxy_label():
+    st = make_state()
+    st.history_data = _SAMPLE_HISTORY
+    assert st.has_net_worth_proxy is True
+    assert "누적 흑자" in st.net_worth_delta_label
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

@@ -82,7 +82,7 @@ def _r15_chip() -> rx.Component:
 
 
 def _institution_chip(institution: rx.Var) -> rx.Component:
-    return _pill(institution.to_string(), COLOR_INK_MUTED_48, COLOR_PARCHMENT)
+    return _pill(institution, COLOR_INK_MUTED_48, COLOR_PARCHMENT)
 
 
 # ─── 대출 카드 ──────────────────────────────────────────────
@@ -99,24 +99,18 @@ def _loan_card(item: rx.Var) -> rx.Component:
       - 주담대 + is_owner_resident: R15 칩
       - note
     """
-    rate = item["interest_rate"].to(float)
-    is_high_rate = rate >= 6
-    is_credit_line = item["type"] == "마이너스통장"
-    is_mortgage_resident = (item["type"] == "주택담보대출") & (
-        item["is_owner_resident"] == True  # noqa: E712 — Reflex Var 비교
-    )
-    # credit_limit는 마이너스통장에만 존재. JS optional access는 undefined를 반환.
-    # Reflex Var 비교에는 int 타입이 필요하므로 .to(int) 캐스팅 — 없으면 0으로 본다.
-    credit_limit = item["credit_limit"].to(int)
-    has_credit_limit = is_credit_line & (credit_limit > 0)
-    r03_active = is_credit_line & (State.credit_line_usage_pct >= 70)
+    # 플래그·포맷은 State.loans_display 에서 사전 계산
+    is_high_rate = item["is_high_rate"]
+    has_credit_limit = item["has_credit_limit"]
+    is_mortgage_resident = item["is_mortgage_resident"]
+    r03_active = item["is_credit_line"] & (State.credit_line_usage_pct >= 70)
 
     return rx.box(
         rx.vstack(
             # ─── 상단 메타 (type / institution / 고금리) ───
             rx.hstack(
                 rx.text(
-                    item["type"].to_string(),
+                    item["type"],
                     size="1",
                     weight="bold",
                     color=COLOR_PRIMARY,
@@ -135,9 +129,9 @@ def _loan_card(item: rx.Var) -> rx.Component:
                 spacing="2",
                 wrap="wrap",
             ),
-            # ─── balance (큰 금액) ───
+            # ─── balance (큰 금액, 콤마 포맷) ───
             rx.text(
-                "₩" + item["balance"].to_string(),
+                item["won_balance"],
                 color=COLOR_INK,
                 style={
                     "font_size": "28px",
@@ -152,12 +146,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
             ),
             # ─── 보조: 이자율 · 월상환 · 방식 ───
             rx.text(
-                "이자율 "
-                + rate.to_string()
-                + "%  ·  월 ₩"
-                + item["monthly_payment"].to_string()
-                + "  ·  "
-                + item["repayment_type"].to_string(),
+                item["meta_line"],
                 size="2",
                 color=COLOR_INK_MUTED_80,
                 margin_top="0.5rem",
@@ -168,11 +157,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
                 has_credit_limit,
                 rx.hstack(
                     rx.text(
-                        "한도 ₩"
-                        + credit_limit.to_string()
-                        + "  ·  사용 "
-                        + State.credit_line_usage_str
-                        + " (R03/R04)",
+                        item["credit_line_text"],
                         size="1",
                         color=COLOR_INK_MUTED_48,
                         style=TABULAR_NUMS_STYLE,
@@ -195,7 +180,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
             rx.cond(
                 item["note"],
                 rx.text(
-                    item["note"].to_string(),
+                    item["note"],
                     size="1",
                     color=COLOR_INK_MUTED_48,
                     margin_top="0.5rem",
@@ -206,7 +191,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
             align="start",
             width="100%",
         ),
-        padding={"initial": "16px 18px", "md": "20px 24px"},
+        padding=rx.breakpoints(initial="16px 18px", md="20px 24px"),
         bg=COLOR_PEARL,
         border=f"1px solid {COLOR_HAIRLINE}",
         border_radius="18px",
@@ -229,7 +214,7 @@ def page() -> rx.Component:
                 "주담대 · 신용대출 · 마이너스통장을 등록하면 부채 구조가 보입니다.",
             ),
             rx.vstack(
-                rx.foreach(State.loans, _loan_card),
+                rx.foreach(State.loans_display, _loan_card),
                 spacing="3",
                 width="100%",
             ),

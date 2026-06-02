@@ -650,6 +650,77 @@ class State(rx.State):
     def expense_items(self) -> list[tuple[str, int]]:
         return [(k, int(v or 0)) for k, v in self.cashflow.get("expense", {}).items()]
 
+    # ─── 카드 display (콤마 포맷 + 플래그 사전 계산) ───
+    @rx.var
+    def loans_display(self) -> list[dict]:
+        rows = []
+        for l in self.loans:
+            bal = int(l.get("balance", 0) or 0)
+            mp = int(l.get("monthly_payment", 0) or 0)
+            rate = l.get("interest_rate", 0) or 0
+            cl = int(l.get("credit_limit", 0) or 0)
+            ltype = l.get("type", "")
+            rows.append({
+                **l,
+                "won_balance": won(bal),
+                "meta_line": f"이자율 {rate}% · 월 {won(mp)} · {l.get('repayment_type', '')}",
+                "credit_line_text": f"한도 {won(cl)} · 사용 {self.credit_line_usage_str} (R03/R04)",
+                "is_high_rate": rate >= 6,
+                "is_credit_line": ltype == "마이너스통장",
+                "has_credit_limit": ltype == "마이너스통장" and cl > 0,
+                "is_mortgage_resident": ltype == "주택담보대출" and bool(l.get("is_owner_resident")),
+            })
+        return rows
+
+    @rx.var
+    def pension_display(self) -> list[dict]:
+        rows = []
+        for p in self.pension:
+            mc = int(p.get("monthly_contribution", 0) or 0)
+            rows.append({
+                **p,
+                "won_balance": won(int(p.get("balance", 0) or 0)),
+                "meta_line": f"월 납입 {won(mc)} · 예상수령 연령 {p.get('expected_payout_age', 65)}세",
+                "is_nps": p.get("type") == "국민연금(예상수령)",
+            })
+        return rows
+
+    @rx.var
+    def goals_display(self) -> list[dict]:
+        rows = []
+        for g in self.goals:
+            t = int(g.get("target_amount", 0) or 0)
+            c = int(g.get("current_amount", 0) or 0)
+            pct = (c / t * 100) if t > 0 else 0.0
+            td = g.get("target_date", "") or ""
+            rows.append({
+                **g,
+                "won_target": won(t),
+                "current_target": f"{won(c)}  /  {won(t)}",
+                "pct_int": int(pct),
+                "pct_width": f"{min(100.0, max(0.0, pct)):.1f}%",
+                "achieved": pct >= 100,
+                "has_date": bool(td),
+                "date_label": f"목표일 {td}" if td else "",
+            })
+        return rows
+
+    # ─── 자산 배분 비율 (반올림 문자열) ───
+    @rx.var
+    def _alloc_denom(self) -> int:
+        d = self.total_savings + self.total_real_estate_equity + self.total_investments + self.total_pension
+        return d or 1
+
+    @rx.var
+    def alloc_pct(self) -> dict[str, str]:
+        d = self._alloc_denom
+        return {
+            "savings": f"{self.total_savings / d * 100:.1f}%",
+            "real_estate": f"{self.total_real_estate_equity / d * 100:.1f}%",
+            "investments": f"{self.total_investments / d * 100:.1f}%",
+            "pension": f"{self.total_pension / d * 100:.1f}%",
+        }
+
     # ─── 현금흐름 차트 (reactive) ───
     @rx.var
     def cashflow_cumulative_figure(self) -> go.Figure:

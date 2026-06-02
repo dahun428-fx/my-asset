@@ -29,16 +29,17 @@ def _cell(item, idx, col, on_update) -> rx.Component:
     if ctype == "select":
         control = rx.select(
             col["options"],
-            value=item[field].to_string(),
+            # 문자열 Var는 raw로 — .to_string()은 JSON 인코딩되어 따옴표가 붙는다
+            value=item[field],
             on_change=lambda v, f=field: on_update(idx, f, v),
             size="2",
             width="100%",
         )
     else:
-        # debounce_input: 키 입력마다 서버 round-trip / 커서 튐 방지
+        # 숫자만 .to_string(); 텍스트는 raw Var (따옴표 방지)
         control = rx.debounce_input(
             rx.input(
-                value=item[field].to_string(),
+                value=item[field].to_string() if ctype == "number" else item[field],
                 type="number" if ctype == "number" else "text",
                 on_change=lambda v, f=field: on_update(idx, f, v),
                 size="2",

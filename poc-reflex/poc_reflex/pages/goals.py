@@ -36,13 +36,11 @@ _COLUMNS = [
 ]
 
 
-def _progress_bar(pct: rx.Var, achieved: rx.Var) -> rx.Component:
-    """6px 막대. width = pct% (100 클램프). 달성 시 녹색."""
-    clamped = rx.cond(pct > 100, 100, rx.cond(pct < 0, 0, pct))
-    width_css = clamped.to_string() + "%"
+def _progress_bar(width_str, achieved) -> rx.Component:
+    """6px 막대. width = pct% (사전 클램프). 달성 시 녹색."""
     return rx.box(
         rx.box(
-            width=width_css,
+            width=width_str,
             height="100%",
             bg=rx.cond(achieved, GAIN_GREEN, COLOR_PRIMARY),
             border_radius="9999px",
@@ -57,16 +55,9 @@ def _progress_bar(pct: rx.Var, achieved: rx.Var) -> rx.Component:
     )
 
 
-def _goal_card(goal: rx.Var) -> rx.Component:
-    """단일 목표 카드."""
-    target = goal["target_amount"].to(int)
-    current = goal["current_amount"].to(int)
-
-    # 0 나누기 방지
-    safe_target = rx.cond(target > 0, target, 1)
-    pct = current * 100 / safe_target
-    achieved = pct >= 100
-
+def _goal_card(item: rx.Var) -> rx.Component:
+    """단일 목표 카드 (State.goals_display 기반 — 콤마 포맷·진행률 사전 계산)."""
+    achieved = item["achieved"]
     return rx.box(
         rx.vstack(
             # ─── 상단: 좌측(이름/목표액) ↔ 우측(진행률 %) ───
@@ -81,7 +72,7 @@ def _goal_card(goal: rx.Var) -> rx.Component:
                         letter_spacing="0.04em",
                     ),
                     rx.text(
-                        goal["name"].to_string(),
+                        item["name"],
                         color=COLOR_INK,
                         style={
                             "font_size": "20px",
@@ -93,7 +84,7 @@ def _goal_card(goal: rx.Var) -> rx.Component:
                         },
                     ),
                     rx.text(
-                        "₩" + target.to_string(),
+                        item["won_target"],
                         size="1",
                         color=COLOR_INK_MUTED_48,
                         margin_top="0.25rem",
@@ -110,7 +101,7 @@ def _goal_card(goal: rx.Var) -> rx.Component:
                         rx.fragment(),
                     ),
                     rx.text(
-                        pct.to(int).to_string() + "%",
+                        item["pct_int"].to_string() + "%",
                         color=rx.cond(achieved, GAIN_GREEN, COLOR_INK),
                         style={
                             "font_size": "28px",
@@ -131,22 +122,19 @@ def _goal_card(goal: rx.Var) -> rx.Component:
                 wrap="wrap",
             ),
             # ─── progress bar ───
-            _progress_bar(pct, achieved),
+            _progress_bar(item["pct_width"], achieved),
             # ─── 하단 메타: 현재 / 목표 ───
             rx.text(
-                "₩"
-                + current.to_string()
-                + "  /  ₩"
-                + target.to_string(),
+                item["current_target"],
                 size="1",
                 color=COLOR_INK_MUTED_80,
                 margin_top="0.75rem",
                 style=TABULAR_NUMS_STYLE,
             ),
             rx.cond(
-                goal["target_date"],
+                item["has_date"],
                 rx.text(
-                    "목표일 " + goal["target_date"].to_string(),
+                    item["date_label"],
                     size="1",
                     color=COLOR_INK_MUTED_48,
                     margin_top="0.25rem",
@@ -157,7 +145,7 @@ def _goal_card(goal: rx.Var) -> rx.Component:
             align="stretch",
             width="100%",
         ),
-        padding={"initial": "20px", "md": "24px"},
+        padding=rx.breakpoints(initial="20px", md="24px"),
         bg=COLOR_PEARL,
         border=f"1px solid {COLOR_HAIRLINE}",
         border_radius="18px",
@@ -179,7 +167,7 @@ def page() -> rx.Component:
                 on_cta_click=State.add_goals,
             ),
             rx.vstack(
-                rx.foreach(State.goals, _goal_card),
+                rx.foreach(State.goals_display, _goal_card),
                 spacing="3",
                 width="100%",
             ),

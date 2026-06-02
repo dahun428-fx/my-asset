@@ -44,16 +44,16 @@ def _net_worth_sparkline() -> rx.Component:
 
 
 # ─── 자산 배분 stacked horizontal bar ───
-def _legend_row(color: str, name: str, value_str, pct_var) -> rx.Component:
+def _legend_row(color: str, name: str, value_str, pct_str) -> rx.Component:
     return rx.hstack(
         rx.box(width="10px", height="10px", bg=color, border_radius="3px"),
         rx.text(name, color=COLOR_INK, style={"font_size": "13px", "font_weight": "500"}),
         rx.spacer(),
         rx.text(value_str, color=COLOR_INK, style={"font_size": "13px", "font_weight": "600", **TABULAR_NUMS_STYLE}),
         rx.text(
-            pct_var.to(int).to_string() + "%",
+            pct_str,
             color=COLOR_INK_MUTED_48,
-            style={"font_size": "12px", "min_width": "40px", "text_align": "right", **TABULAR_NUMS_STYLE},
+            style={"font_size": "12px", "min_width": "48px", "text_align": "right", **TABULAR_NUMS_STYLE},
         ),
         spacing="3",
         align="center",
@@ -62,24 +62,13 @@ def _legend_row(color: str, name: str, value_str, pct_var) -> rx.Component:
 
 
 def _breakdown_chart() -> rx.Component:
-    denom = (
-        State.total_savings
-        + State.total_real_estate_equity
-        + State.total_investments
-        + State.total_pension
-    )
-    safe_denom = rx.cond(denom > 0, denom, 1)
-    sav_pct = State.total_savings * 100 / safe_denom
-    re_pct = State.total_real_estate_equity * 100 / safe_denom
-    inv_pct = State.total_investments * 100 / safe_denom
-    pen_pct = State.total_pension * 100 / safe_denom
-
+    pct = State.alloc_pct
     stacked = rx.box(
         rx.hstack(
-            rx.box(width=sav_pct.to_string() + "%", height="100%", bg=ASSET_CATEGORY_COLORS["savings"]),
-            rx.box(width=re_pct.to_string() + "%", height="100%", bg=ASSET_CATEGORY_COLORS["real_estate"]),
-            rx.box(width=inv_pct.to_string() + "%", height="100%", bg=ASSET_CATEGORY_COLORS["investments"]),
-            rx.box(width=pen_pct.to_string() + "%", height="100%", bg=ASSET_CATEGORY_COLORS["pension"]),
+            rx.box(width=pct["savings"], height="100%", bg=ASSET_CATEGORY_COLORS["savings"]),
+            rx.box(width=pct["real_estate"], height="100%", bg=ASSET_CATEGORY_COLORS["real_estate"]),
+            rx.box(width=pct["investments"], height="100%", bg=ASSET_CATEGORY_COLORS["investments"]),
+            rx.box(width=pct["pension"], height="100%", bg=ASSET_CATEGORY_COLORS["pension"]),
             spacing="0",
             width="100%",
             height="100%",
@@ -96,10 +85,10 @@ def _breakdown_chart() -> rx.Component:
             rx.text("자산 배분", color=COLOR_INK, style={"font_size": "15px", "font_weight": "600"}),
             stacked,
             rx.vstack(
-                _legend_row(ASSET_CATEGORY_COLORS["savings"], "예적금/현금", State.won_total_savings, sav_pct),
-                _legend_row(ASSET_CATEGORY_COLORS["real_estate"], "부동산 (순자산)", State.won_total_real_estate_equity, re_pct),
-                _legend_row(ASSET_CATEGORY_COLORS["investments"], "투자자산", State.won_total_investments, inv_pct),
-                _legend_row(ASSET_CATEGORY_COLORS["pension"], "연금자산", State.won_total_pension, pen_pct),
+                _legend_row(ASSET_CATEGORY_COLORS["savings"], "예적금/현금", State.won_total_savings, pct["savings"]),
+                _legend_row(ASSET_CATEGORY_COLORS["real_estate"], "부동산 (순자산)", State.won_total_real_estate_equity, pct["real_estate"]),
+                _legend_row(ASSET_CATEGORY_COLORS["investments"], "투자자산", State.won_total_investments, pct["investments"]),
+                _legend_row(ASSET_CATEGORY_COLORS["pension"], "연금자산", State.won_total_pension, pct["pension"]),
                 spacing="2",
                 margin_top="1rem",
                 width="100%",

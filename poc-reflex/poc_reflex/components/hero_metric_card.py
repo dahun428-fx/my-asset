@@ -120,7 +120,7 @@ def hero_metric_card(
             gap="4",
             width="100%",
         ),
-        padding={"initial": "20px 22px", "md": "28px 32px"},
+        padding=rx.breakpoints(initial="20px 22px", md="28px 32px"),
         bg=COLOR_PEARL,
         border=f"1px solid {COLOR_HAIRLINE}",
         border_left=f"3px solid {COLOR_PRIMARY}",

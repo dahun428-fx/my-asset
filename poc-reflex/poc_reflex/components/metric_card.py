@@ -62,7 +62,7 @@ def metric_card(
 
     return rx.box(
         rx.vstack(*body, spacing="0", align="start"),
-        padding={"initial": "16px 18px", "md": "20px 24px"},
+        padding=rx.breakpoints(initial="16px 18px", md="20px 24px"),
         bg=COLOR_PEARL,
         border=f"1px solid {COLOR_HAIRLINE}",
         border_left=f"3px solid {COLOR_PRIMARY}" if accent else f"1px solid {COLOR_HAIRLINE}",

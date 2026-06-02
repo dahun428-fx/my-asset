@@ -60,14 +60,14 @@ def _pension_card(item: rx.Var) -> rx.Component:
     - 메인: ₩balance (큰 금액)
     - 보조: 월 납입 · 예상수령 연령 · note
     """
-    is_nps = item["type"] == "국민연금(예상수령)"
+    is_nps = item["is_nps"]
 
     return rx.box(
         rx.vstack(
             # ─── eyebrow type ───
             rx.hstack(
                 rx.text(
-                    item["type"].to_string(),
+                    item["type"],
                     size="1",
                     weight="bold",
                     color=COLOR_PRIMARY,
@@ -81,7 +81,7 @@ def _pension_card(item: rx.Var) -> rx.Component:
             ),
             # ─── product (제목) ───
             rx.text(
-                item["product"].to_string(),
+                item["product"],
                 as_="div",
                 color=COLOR_INK,
                 font_size="18px",
@@ -92,16 +92,16 @@ def _pension_card(item: rx.Var) -> rx.Component:
             rx.cond(
                 item["institution"],
                 rx.text(
-                    item["institution"].to_string(),
+                    item["institution"],
                     size="2",
                     color=COLOR_INK_MUTED_48,
                     margin_top="0.125rem",
                 ),
                 rx.fragment(),
             ),
-            # ─── balance (큰 금액) ───
+            # ─── balance (큰 금액, 콤마 포맷) ───
             rx.text(
-                "₩" + item["balance"].to_string(),
+                item["won_balance"],
                 color=COLOR_INK,
                 style={
                     "font_size": "28px",
@@ -114,13 +114,9 @@ def _pension_card(item: rx.Var) -> rx.Component:
                     **TABULAR_NUMS_STYLE,
                 },
             ),
-            # ─── 보조 메타: 월 납입 · 예상수령 · note ───
+            # ─── 보조 메타: 월 납입 · 예상수령 ───
             rx.text(
-                "월 납입 ₩"
-                + item["monthly_contribution"].to_string()
-                + "  ·  예상수령 연령 "
-                + item["expected_payout_age"].to_string()
-                + "세",
+                item["meta_line"],
                 size="2",
                 color=COLOR_INK_MUTED_80,
                 margin_top="0.5rem",
@@ -129,7 +125,7 @@ def _pension_card(item: rx.Var) -> rx.Component:
             rx.cond(
                 item["note"],
                 rx.text(
-                    item["note"].to_string(),
+                    item["note"],
                     size="1",
                     color=COLOR_INK_MUTED_48,
                     margin_top="0.5rem",
@@ -140,7 +136,7 @@ def _pension_card(item: rx.Var) -> rx.Component:
             align="start",
             width="100%",
         ),
-        padding={"initial": "16px 18px", "md": "20px 24px"},
+        padding=rx.breakpoints(initial="16px 18px", md="20px 24px"),
         bg=COLOR_PEARL,
         border=f"1px solid {COLOR_HAIRLINE}",
         border_radius="18px",
@@ -160,7 +156,7 @@ def page() -> rx.Component:
                 "IRP · 퇴직연금 · 국민연금을 등록하면 은퇴 후 현금흐름의 기둥이 보입니다.",
             ),
             rx.vstack(
-                rx.foreach(State.pension, _pension_card),
+                rx.foreach(State.pension_display, _pension_card),
                 spacing="3",
                 width="100%",
             ),

@@ -1,0 +1,90 @@
+{
+  "cases": [
+    {
+      "id": "snapshot_summary_balanced",
+      "fixture": "balanced_profile.json",
+      "message": "내 순자산이 얼마야?",
+      "current_year": 2026,
+      "expected_intent": "snapshot_summary",
+      "expected_tool": "snapshot_summary",
+      "response_contains": [
+        "현재 순자산은 ₩223,500,000입니다.",
+        "총자산은 ₩408,500,000입니다.",
+        "총부채는 ₩185,000,000입니다."
+      ],
+      "expected_alerts": [
+        "SAVINGS_RATE_UNDER_10"
+      ]
+    },
+    {
+      "id": "cashflow_diagnosis_balanced",
+      "fixture": "balanced_profile.json",
+      "message": "저축률이 왜 낮아?",
+      "current_year": 2026,
+      "expected_intent": "cashflow_diagnosis",
+      "expected_tool": "cashflow_health",
+      "response_contains": [
+        "현금흐름 기준으로 저축 여력이 크지 않습니다.",
+        "월 잉여금은 ₩380,000입니다.",
+        "저축률은 9.4%입니다."
+      ],
+      "expected_alerts": [
+        "SAVINGS_RATE_UNDER_10"
+      ]
+    },
+    {
+      "id": "debt_risk_leveraged",
+      "fixture": "leveraged_profile.json",
+      "message": "현재 부채비율은 안전한 편이야?",
+      "current_year": 2026,
+      "expected_intent": "debt_risk_review",
+      "expected_tool": "debt_risk",
+      "response_contains": [
+        "부채 안정성 진단 결과입니다.",
+        "현재 부채비율은 70.3%로 위험 구간입니다.",
+        "마이너스통장 사용률은 80.0%입니다."
+      ],
+      "expected_alerts": [
+        "R03_CREDIT_LINE_USAGE_HIGH",
+        "R15_OWNER_RESIDENT_MORTGAGE",
+        "DEBT_RATIO_OVER_50",
+        "SAVINGS_RATE_UNDER_10"
+      ]
+    },
+    {
+      "id": "projection_balanced",
+      "fixture": "balanced_profile.json",
+      "message": "시뮬레이션 기준 마지막 순자산은?",
+      "current_year": 2026,
+      "expected_intent": "projection_summary",
+      "expected_tool": "projection_summary",
+      "response_contains": [
+        "현재 시뮬레이션 기준 마지막 연도는 2031년입니다.",
+        "그 시점의 예상 순자산은 ₩420,272,236입니다."
+      ],
+      "expected_alerts": [
+        "SAVINGS_RATE_UNDER_10"
+      ]
+    },
+    {
+      "id": "advisory_leveraged",
+      "fixture": "leveraged_profile.json",
+      "message": "어디부터 줄이고 뭘 우선해야 해?",
+      "current_year": 2026,
+      "expected_intent": "advisory_summary",
+      "expected_tool": "advisory_summary",
+      "response_contains": [
+        "현재 데이터 기준의 우선순위입니다.",
+        "저축률을 10% 이상으로 복구",
+        "부채비율이 높아서 공격적 투자 확대보다 상환 우선순위",
+        "검토 포인트"
+      ],
+      "expected_alerts": [
+        "R03_CREDIT_LINE_USAGE_HIGH",
+        "R15_OWNER_RESIDENT_MORTGAGE",
+        "DEBT_RATIO_OVER_50",
+        "SAVINGS_RATE_UNDER_10"
+      ]
+    }
+  ]
+}

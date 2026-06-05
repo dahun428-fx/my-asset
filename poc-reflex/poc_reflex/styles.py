@@ -1,39 +1,56 @@
-"""Apple-inspired design tokens (DESIGN.md 기반)."""
+"""Editorial finance design tokens."""
 
 # ─── Colors ───
-COLOR_PRIMARY = "#0066cc"
-COLOR_PRIMARY_FOCUS = "#0071e3"
-COLOR_PRIMARY_ON_DARK = "#2997ff"
-COLOR_INK = "#1d1d1f"
-COLOR_INK_MUTED_80 = "#333333"
-COLOR_INK_MUTED_48 = "#7a7a7a"
-COLOR_HAIRLINE = "#e0e0e0"
-COLOR_DIVIDER_SOFT = "#f0f0f0"
-COLOR_CANVAS = "#ffffff"
-COLOR_PARCHMENT = "#f5f5f7"
-COLOR_PEARL = "#fafafc"
-COLOR_TILE_DARK = "#272729"
+COLOR_PRIMARY = "#0f766e"
+COLOR_PRIMARY_FOCUS = "#0b8a81"
+COLOR_PRIMARY_ON_DARK = "#58c7bb"
+COLOR_INK = "#18161a"
+COLOR_INK_MUTED_80 = "#5f5a62"
+COLOR_INK_MUTED_48 = "#8b8289"
+COLOR_HAIRLINE = "#ddd2c6"
+COLOR_DIVIDER_SOFT = "#ebe1d7"
+COLOR_CANVAS = "#f6efe7"
+COLOR_PARCHMENT = "#f1e8dd"
+COLOR_PEARL = "#fffaf4"
+COLOR_TILE_DARK = "#242022"
+COLOR_SURFACE_ALT = "#eadfd1"
+COLOR_ACCENT_WARM = "#c58a3a"
+APP_BG_GRADIENT = (
+    "radial-gradient(circle at top left, rgba(197, 138, 58, 0.14), transparent 28%),"
+    " radial-gradient(circle at top right, rgba(15, 118, 110, 0.16), transparent 24%),"
+    " linear-gradient(180deg, #fbf6f0 0%, #f6efe7 42%, #f1e8dd 100%)"
+)
+PANEL_GRADIENT = "linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,250,244,0.98) 100%)"
+HERO_GRADIENT = (
+    "linear-gradient(135deg, rgba(18, 22, 24, 0.96) 0%, rgba(31, 41, 46, 0.93) 48%,"
+    " rgba(15, 118, 110, 0.84) 100%)"
+)
+NAV_ACTIVE_GRADIENT = "linear-gradient(135deg, rgba(15,118,110,0.18) 0%, rgba(197,138,58,0.14) 100%)"
+SHADOW_SM = "0 8px 24px rgba(50, 38, 28, 0.06)"
+SHADOW_MD = "0 18px 48px rgba(42, 31, 24, 0.10)"
+SHADOW_LG = "0 28px 80px rgba(30, 22, 17, 0.16)"
 
 # 손익 색 (AD-2: delta 텍스트 한정)
-GAIN_GREEN = "#2e8b57"
-LOSS_RED = "#c0392b"
+GAIN_GREEN = "#2e7d61"
+LOSS_RED = "#b7493f"
 
-# Plotly palette
-APPLE_PALETTE = ["#0066cc", "#1d1d1f", "#7a7a7a", "#2997ff", "#86868b", "#0071e3"]
+# Plotly palette (editorial finance — teal/ink/gold)
+EDITORIAL_PALETTE = ["#0f766e", "#18161a", "#8b8289", "#58c7bb", "#c58a3a", "#0b8a81"]
+APPLE_PALETTE = EDITORIAL_PALETTE  # backwards-compat alias
 
-# 자산 카테고리별 색 (spec 03 § 3 차트 시각 언어)
+# 자산 카테고리별 색 (spec 03 § 3 차트 시각 언어 — editorial palette)
 ASSET_CATEGORY_COLORS = {
-    "savings": COLOR_PRIMARY,        # 예적금 — Action Blue
+    "savings": COLOR_PRIMARY,        # 예적금 — Editorial Teal
     "real_estate": COLOR_INK,        # 부동산 — Ink
-    "investments": COLOR_INK_MUTED_48,  # 투자 — Muted 48
-    "pension": COLOR_PRIMARY_ON_DARK,    # 연금 — Sky Link Blue
-    "loans": "#a06060",              # 부채 — Muted red-brown (gauge용)
+    "investments": COLOR_INK_MUTED_48,  # 투자 — Muted neutral
+    "pension": COLOR_PRIMARY_ON_DARK,    # 연금 — Light teal accent
+    "loans": "#b07868",              # 부채 — Muted terracotta
 }
 
 # 안전 영역 색 (gauge용 — muted 톤)
-SAFE_GREEN = "#5a9b73"   # 안전 (부채비율 <50%)
-WARN_AMBER = "#c7a464"   # 주의 (50-70%)
-DANGER_RED = "#c0392b"   # 위험 (>70%)
+SAFE_GREEN = "#5e9b7b"   # 안전 (부채비율 <50%)
+WARN_AMBER = "#c58a3a"   # 주의 (50-70%)
+DANGER_RED = "#b7493f"   # 위험 (>70%)
 
 # Common font-feature-settings for tabular numbers
 TABULAR_NUMS_STYLE = {
@@ -53,6 +70,7 @@ TABULAR_NUMS_STYLE = {
 
 # ─── Helpers ───
 def won(n: int | float) -> str:
+    # 천 단위 콤마 (테스트 호환)
     return f"₩{int(n):,}"
 
 

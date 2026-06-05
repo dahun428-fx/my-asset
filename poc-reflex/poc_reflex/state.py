@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 import plotly.graph_objects as go
 import reflex as rx
 
 from . import backend, charts
 from .styles import won
+from ai.llm import OpenAICompatibleAdapter
+from ai.persistence import JsonlTraceStore
+from ai.system import HarnessSystem
 
 # 시뮬레이션 기본 가정값 (DB에 값이 없을 때 fallback)
 _DEFAULT_SIMULATION = {
@@ -45,6 +49,10 @@ _FIELD_TYPES = {
     "loans": {"principal": int, "balance": int, "interest_rate": float, "monthly_payment": int, "credit_limit": int, "maturity_years": int},
     "goals": {"target_amount": int, "current_amount": int, "monthly_contribution": int},
 }
+
+
+_HARNESS_SYSTEM = HarnessSystem(llm_adapter=OpenAICompatibleAdapter.from_env())
+_TRACE_STORE = JsonlTraceStore()
 
 
 def _to_int(value) -> int:
@@ -100,6 +108,11 @@ class State(rx.State):
     theme_mode: str = "light"  # light | dark | system
     onboarding_dismissed: bool = False
     drawer_open: bool = False  # xs/sm 햄버거 drawer
+    assistant_open: bool = False
+    assistant_input: str = ""
+    assistant_session_id: str = "portfolio-main"
+    assistant_messages: list[dict] = []
+    assistant_pending_proposal: dict = {}
 
     @rx.event
     def cycle_theme(self):
@@ -121,6 +134,97 @@ class State(rx.State):
     @rx.event
     def close_drawer(self):
         self.drawer_open = False
+
+    @rx.event
+    def toggle_assistant(self):
+        self.assistant_open = not self.assistant_open
+
+    @rx.event
+    def close_assistant(self):
+        self.assistant_open = False
+
+    @rx.event
+    def set_assistant_input(self, value: str):
+        self.assistant_input = value
+
+    def _snapshot_payload(self) -> dict[str, Any]:
+        return {
+            "savings": self.savings,
+            "real_estate": self.real_estate,
+            "investments": self.investments,
+            "pension": self.pension,
+            "loans": self.loans,
+            "cashflow": self.cashflow,
+            "simulation": self.simulation,
+            "goals": self.goals,
+            "history_data": self.history_data,
+        }
+
+    def _apply_snapshot_payload(self, snapshot: dict[str, Any]) -> None:
+        self.savings = snapshot.get("savings", self.savings)
+        self.real_estate = snapshot.get("real_estate", self.real_estate)
+        self.investments = snapshot.get("investments", self.investments)
+        self.pension = snapshot.get("pension", self.pension)
+        self.loans = snapshot.get("loans", self.loans)
+        self.cashflow = snapshot.get("cashflow", self.cashflow)
+        self.simulation = snapshot.get("simulation", self.simulation)
+        self.goals = snapshot.get("goals", self.goals)
+
+    def _append_assistant_message(self, role: str, content: str, kind: str, status: str = "") -> None:
+        self.assistant_messages.append(
+            {
+                "role": role,
+                "content": content,
+                "kind": kind,
+                "status": status,
+            }
+        )
+
+    def _run_assistant_message(self, message: str) -> None:
+        if not message.strip():
+            return
+        self._append_assistant_message("user", message, "message")
+        result = _HARNESS_SYSTEM.handle(
+            self._snapshot_payload(),
+            message,
+            session_id=self.assistant_session_id,
+            current_year=datetime.now().year,
+        )
+        if result.mode == "write":
+            self.assistant_pending_proposal = result.metadata.get("proposal") or {}
+            if result.metadata.get("status") == "applied":
+                self._apply_snapshot_payload(result.snapshot)
+                self.assistant_pending_proposal = {}
+                self.unsaved = True
+            elif result.metadata.get("status") == "rejected":
+                self.assistant_pending_proposal = {}
+        self._append_assistant_message(
+            "assistant",
+            result.response,
+            result.mode,
+            result.metadata.get("status", ""),
+        )
+        self.assistant_open = True
+
+    @rx.event
+    def send_assistant_message(self):
+        message = self.assistant_input.strip()
+        if not message:
+            return
+        self.assistant_input = ""
+        self._run_assistant_message(message)
+
+    @rx.event
+    def assistant_quick_prompt(self, message: str):
+        self._run_assistant_message(message)
+
+    @rx.event
+    def assistant_approve(self):
+        self._run_assistant_message("승인")
+
+    @rx.event
+    def assistant_reject(self):
+        self._run_assistant_message("취소")
 
     # ─── 데이터 로드/저장 (MongoDB) ───
     @rx.event
@@ -609,6 +713,64 @@ class State(rx.State):
     @rx.var
     def history(self) -> dict:
         return self.history_data
+
+    @rx.var
+    def has_assistant_messages(self) -> bool:
+        return len(self.assistant_messages) > 0
+
+    @rx.var
+    def has_assistant_pending_proposal(self) -> bool:
+        return bool(self.assistant_pending_proposal)
+
+    @rx.var
+    def assistant_provider_status(self) -> str:
+        return _HARNESS_SYSTEM.llm_adapter.adapter_name()
+
+    @rx.var
+    def assistant_provider_health(self) -> str:
+        return _HARNESS_SYSTEM.llm_adapter.health_status()
+
+    @rx.var
+    def assistant_prompt_versions(self) -> str:
+        return (
+            f"read:{_HARNESS_SYSTEM.reader.prompt_asset.version} / "
+            f"write:{_HARNESS_SYSTEM.writer.prompt_asset.version}"
+        )
+
+    @rx.var
+    def assistant_pending_summary(self) -> str:
+        if not self.assistant_pending_proposal:
+            return ""
+        label = self.assistant_pending_proposal.get("target_label", "항목")
+        old_raw = self.assistant_pending_proposal.get("old_value", 0)
+        new_raw = self.assistant_pending_proposal.get("new_value", 0)
+        if isinstance(old_raw, float):
+            if "기간" in label:
+                old_value = f"{int(old_raw)}년"
+            else:
+                old_value = f"{old_raw:.1f}%"
+        else:
+            old_value = won(int(old_raw or 0))
+        if isinstance(new_raw, float):
+            if "기간" in label:
+                new_value = f"{int(new_raw)}년"
+            else:
+                new_value = f"{new_raw:.1f}%"
+        else:
+            new_value = won(int(new_raw or 0))
+        return f"{label}: {old_value} -> {new_value}"
+
+    @rx.var
+    def assistant_trace_items(self) -> list[dict]:
+        rows = _TRACE_STORE.list_recent(limit=8, session_id=self.assistant_session_id)
+        return [
+            {
+                "event_type": row.get("event_type", ""),
+                "created_at": row.get("created_at", ""),
+                "summary": str(row.get("payload", {}))[:140],
+            }
+            for row in reversed(rows)
+        ]
 
     # ─── 순자산 proxy 추이 (history 기반, dashboard hero sparkline) ───
     @rx.var

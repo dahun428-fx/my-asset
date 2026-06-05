@@ -1,0 +1,97 @@
+{
+  "savings": [
+    {
+      "type": "보통예금",
+      "institution": "카카오뱅크",
+      "product": "입출금",
+      "amount": 2000000,
+      "interest_rate": 1.0,
+      "maturity_date": "",
+      "note": ""
+    }
+  ],
+  "real_estate": [
+    {
+      "type": "아파트",
+      "location": "서울",
+      "acquired_date": "2024-01-10",
+      "purchase_price": 450000000,
+      "market_value": 470000000,
+      "deposit_received": 0,
+      "monthly_rent": 0,
+      "loan_balance": 320000000,
+      "note": "실거주"
+    }
+  ],
+  "investments": [
+    {
+      "type": "ETF",
+      "name": "TIGER 미국나스닥100",
+      "purchase_date": "2025-01-01",
+      "purchase_price": 20000,
+      "quantity": 50,
+      "current_price": 18000,
+      "annual_dividend": 0,
+      "note": ""
+    }
+  ],
+  "pension": [
+    {
+      "type": "개인형 IRP",
+      "institution": "신한투자",
+      "product": "IRP",
+      "balance": 5000000,
+      "monthly_contribution": 0,
+      "expected_payout_age": 65,
+      "note": ""
+    }
+  ],
+  "loans": [
+    {
+      "type": "주택담보대출",
+      "institution": "하나은행",
+      "principal": 340000000,
+      "balance": 320000000,
+      "interest_rate": 4.1,
+      "monthly_payment": 1500000,
+      "repayment_type": "원리금균등",
+      "maturity_date": "2054-01-01",
+      "is_owner_resident": true,
+      "note": ""
+    },
+    {
+      "type": "마이너스통장",
+      "institution": "카카오뱅크",
+      "principal": 0,
+      "balance": 16000000,
+      "interest_rate": 6.2,
+      "monthly_payment": 0,
+      "repayment_type": "만기일시",
+      "maturity_date": "2027-12-31",
+      "credit_limit": 20000000,
+      "note": ""
+    }
+  ],
+  "cashflow": {
+    "income": {
+      "급여": 3200000,
+      "기타수입": 0
+    },
+    "expense": {
+      "주거비": 600000,
+      "생활비": 700000,
+      "대출상환": 1500000,
+      "저축": 100000,
+      "투자": 100000,
+      "구독": 120000
+    }
+  },
+  "simulation": {
+    "savings_return": 2.5,
+    "investment_return": 5.0,
+    "real_estate_appreciation": 2.0,
+    "inflation": 2.5,
+    "years": 3
+  },
+  "goals": []
+}

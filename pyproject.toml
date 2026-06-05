@@ -9,7 +9,15 @@ dependencies = [
     "python-dotenv>=1.2.2",
 ]
 
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+]
+
 [tool.uv.workspace]
 members = [
     "poc-reflex",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

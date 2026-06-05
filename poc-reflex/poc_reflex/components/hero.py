@@ -4,30 +4,42 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..styles import COLOR_DIVIDER_SOFT, COLOR_INK, COLOR_INK_MUTED_48, COLOR_INK_MUTED_80
+from ..styles import (
+    COLOR_ACCENT_WARM,
+    COLOR_DIVIDER_SOFT,
+    COLOR_INK,
+    COLOR_INK_MUTED_48,
+    COLOR_INK_MUTED_80,
+)
 
 
 def hero(eyebrow: str, title: str, lead: str | None = None) -> rx.Component:
     children = [
         rx.text(
             eyebrow,
-            size="1",
-            weight="bold",
-            color=COLOR_INK_MUTED_48,
-            text_transform="uppercase",
-            letter_spacing="0.04em",
+            color=COLOR_ACCENT_WARM,
+            style={
+                "font_size": "12px",
+                "font_weight": "700",
+                "letter_spacing": "0.14em",
+                "text_transform": "uppercase",
+            },
         ),
         rx.text(
             title,
-            as_="div",
             color=COLOR_INK,
-            font_size={"initial": "28px", "sm": "35px", "md": "48px"},
-            margin_top="0.25rem",
+            # rx.text의 as_=는 inline 요소만 — heading은 role+aria-level로 시맨틱 유지
+            role="heading",
+            aria_level="1",
+            font_size={"initial": "34px", "sm": "42px", "md": "56px"},
+            margin_top="0.35rem",
             style={
+                "font_family": '"Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
                 "font_weight": "700",
-                "line_height": "1.07",
-                "letter_spacing": "-0.02em",
+                "line_height": "0.98",
+                "letter_spacing": "-0.03em",
                 "text_decoration": "none",
+                "text_wrap": "balance",
             },
         ),
     ]
@@ -35,36 +47,43 @@ def hero(eyebrow: str, title: str, lead: str | None = None) -> rx.Component:
         children.append(
             rx.text(
                 lead,
-                size={"initial": "3", "md": "5"},
+                size={"initial": "3", "md": "4"},
                 color=COLOR_INK_MUTED_80,
                 weight="regular",
-                margin_top="0.5rem",
+                margin_top="0.9rem",
+                max_width="720px",
+                style={"line_height": "1.65"},
             )
         )
     return rx.vstack(
         *children,
         spacing="0",
         align="start",
-        margin_bottom="2rem",
+        margin_bottom="2.4rem",
         width="100%",
     )
 
 
 def section_label(text: str) -> rx.Component:
+    # 시각은 11px 캡션. role=heading + aria-level=2 로 시맨틱만 유지.
     return rx.hstack(
         rx.text(
             text,
-            size="1",
-            weight="bold",
             color=COLOR_INK_MUTED_48,
-            text_transform="uppercase",
-            letter_spacing="0.04em",
+            role="heading",
+            aria_level="2",
+            style={
+                "font_size": "11px",
+                "font_weight": "700",
+                "letter_spacing": "0.12em",
+                "text_transform": "uppercase",
+            },
             white_space="nowrap",
         ),
-        rx.divider(border_color=COLOR_DIVIDER_SOFT, width="100%"),
+        rx.divider(border_color=COLOR_DIVIDER_SOFT, width="100%", aria_hidden="true"),
         spacing="3",
         align="center",
-        margin_top="3rem",
-        margin_bottom="1.5rem",
+        margin_top="3.4rem",
+        margin_bottom="1.3rem",
         width="100%",
     )

@@ -119,6 +119,40 @@ def test_set_income_updates_total_and_surplus():
     assert st.monthly_surplus == 2000
 
 
+def test_assistant_read_only_message_appends_history():
+    st = make_state()
+    st.savings = [{"amount": 1000000}]
+    st.loans = [{"balance": 300000}]
+    st.cashflow = {"income": {"급여": 1000000}, "expense": {"생활비": 500000}}
+    st.assistant_input = "내 순자산이 얼마야?"
+    st.send_assistant_message()
+    assert len(st.assistant_messages) == 2
+    assert st.assistant_messages[0]["role"] == "user"
+    assert st.assistant_messages[1]["role"] == "assistant"
+    assert "₩700,000" in st.assistant_messages[1]["content"]
+
+
+def test_assistant_write_flow_requires_approval_then_marks_unsaved():
+    st = make_state()
+    st.cashflow = {"income": {"급여": 4000000}, "expense": {"저축": 800000}}
+    st.assistant_input = "저축을 120만원으로 변경해"
+    st.send_assistant_message()
+    assert st.assistant_pending_proposal["new_value"] == 1200000
+    assert st.cashflow["expense"]["저축"] == 800000
+    st.assistant_approve()
+    assert st.cashflow["expense"]["저축"] == 1200000
+    assert st.unsaved is True
+    assert st.assistant_pending_proposal == {}
+
+
+def test_assistant_simulation_proposal_summary():
+    st = make_state()
+    st.simulation = {"investment_return": 7.0}
+    st.assistant_quick_prompt("투자수익률을 8%로 변경해")
+    assert "투자수익률" in st.assistant_pending_summary
+    assert "7.0% -> 8.0%" in st.assistant_pending_summary
+
+
 # ─── 시뮬레이션 / 이력 reactive vars ───
 def test_sim_projection_spans_years():
     st = make_state()

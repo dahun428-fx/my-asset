@@ -22,7 +22,7 @@ _COLUMNS = [
 
 def page() -> rx.Component:
     return rx.vstack(
-        hero("Investments", "투자자산", "포트폴리오 성과를 한눈에."),
+        hero("투자", "투자자산", "포트폴리오 성과를 한눈에."),
         section_label("보유 종목"),
         editable_table(
             State.investments,
@@ -31,6 +31,7 @@ def page() -> rx.Component:
             on_add=State.add_investments,
             on_delete=State.delete_investments,
             add_label="+ 종목 추가",
+            row_label="종목",
         ),
         rx.cond(
             State.investments.length() > 0,

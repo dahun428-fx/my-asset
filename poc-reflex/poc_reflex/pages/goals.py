@@ -36,8 +36,8 @@ _COLUMNS = [
 ]
 
 
-def _progress_bar(width_str, achieved) -> rx.Component:
-    """6px 막대. width = pct% (사전 클램프). 달성 시 녹색."""
+def _progress_bar(width_str, achieved, value_label) -> rx.Component:
+    """6px 막대 — progressbar role + aria-valuenow (스크린리더 진행률 안내)."""
     return rx.box(
         rx.box(
             width=width_str,
@@ -45,6 +45,11 @@ def _progress_bar(width_str, achieved) -> rx.Component:
             bg=rx.cond(achieved, GAIN_GREEN, COLOR_PRIMARY),
             border_radius="9999px",
             transition="width 0.4s ease",
+            style={
+                "@media (prefers-reduced-motion: reduce)": {
+                    "transition": "none",
+                },
+            },
         ),
         width="100%",
         height="6px",
@@ -52,6 +57,11 @@ def _progress_bar(width_str, achieved) -> rx.Component:
         border_radius="9999px",
         overflow="hidden",
         margin_top="1rem",
+        role="progressbar",
+        aria_valuenow=value_label,
+        aria_valuemin="0",
+        aria_valuemax="100",
+        aria_label="목표 진행률",
     )
 
 
@@ -122,7 +132,7 @@ def _goal_card(item: rx.Var) -> rx.Component:
                 wrap="wrap",
             ),
             # ─── progress bar ───
-            _progress_bar(item["pct_width"], achieved),
+            _progress_bar(item["pct_width"], achieved, item["pct_int"]),
             # ─── 하단 메타: 현재 / 목표 ───
             rx.text(
                 item["current_target"],
@@ -152,12 +162,17 @@ def _goal_card(item: rx.Var) -> rx.Component:
         width="100%",
         transition="background-color 0.18s ease",
         _hover={"background_color": COLOR_CANVAS},
+        style={
+            "@media (prefers-reduced-motion: reduce)": {
+                "transition": "none",
+            },
+        },
     )
 
 
 def page() -> rx.Component:
     return rx.vstack(
-        hero("Goals", "목표관리", "가까이 갈수록 선명해지는 미래."),
+        hero("목표", "목표관리", "가까이 갈수록 선명해지는 미래."),
         rx.cond(
             State.goals.length() == 0,
             empty_state(
@@ -180,6 +195,7 @@ def page() -> rx.Component:
             on_add=State.add_goals,
             on_delete=State.delete_goals,
             add_label="+ 목표 추가",
+            row_label="목표",
         ),
         section_label("요약"),
         rx.grid(

@@ -17,41 +17,71 @@ from ..styles import (
     COLOR_INK,
     COLOR_INK_MUTED_48,
     COLOR_PEARL,
-    COLOR_PRIMARY,
 )
 
 
-def _cell(item, idx, col, on_update) -> rx.Component:
+def _control(item, idx, col, on_update) -> rx.Component:
     field = col["field"]
     ctype = col.get("type", "text")
-    width = col.get("width", "1 1 120px")
+    label = col["label"]
+    input_name = f"row_{idx}_{field}"
 
     if ctype == "select":
-        control = rx.select(
+        return rx.select(
             col["options"],
-            # 문자열 Var는 raw로 — .to_string()은 JSON 인코딩되어 따옴표가 붙는다
             value=item[field],
             on_change=lambda v, f=field: on_update(idx, f, v),
             size="2",
             width="100%",
+            aria_label=label,
+            name=input_name,
         )
-    else:
-        # 숫자만 .to_string(); 텍스트는 raw Var (따옴표 방지)
-        control = rx.debounce_input(
-            rx.input(
-                value=item[field].to_string() if ctype == "number" else item[field],
-                type="number" if ctype == "number" else "text",
-                on_change=lambda v, f=field: on_update(idx, f, v),
-                size="2",
-                width="100%",
-            ),
-            debounce_timeout=350,
-        )
-    return rx.box(control, flex=width, min_width="0")
+
+    return rx.debounce_input(
+        rx.input(
+            value=item[field].to_string() if ctype == "number" else item[field],
+            type="number" if ctype == "number" else "text",
+            on_change=lambda v, f=field: on_update(idx, f, v),
+            size="2",
+            width="100%",
+            aria_label=label,
+            name=input_name,
+            placeholder=label + "…",
+            input_mode="decimal" if ctype == "number" else None,
+            # 금융 도메인 — 브라우저 자동완성 차단 (Reflex `auto_complete=False` → autocomplete="off")
+            auto_complete=False,
+            spell_check=False if ctype == "number" else None,
+        ),
+        debounce_timeout=350,
+    )
 
 
-def _row(item, idx, columns, on_update, on_delete) -> rx.Component:
-    cells = [_cell(item, idx, col, on_update) for col in columns]
+def _desktop_cell(item, idx, col, on_update) -> rx.Component:
+    return rx.box(
+        _control(item, idx, col, on_update),
+        flex=col.get("width", "1 1 120px"),
+        min_width="0",
+    )
+
+
+def _mobile_field(item, idx, col, on_update) -> rx.Component:
+    return rx.vstack(
+        rx.text(
+            col["label"],
+            size="1",
+            weight="bold",
+            color=COLOR_INK_MUTED_48,
+            style={"letter_spacing": "0.04em"},
+        ),
+        _control(item, idx, col, on_update),
+        spacing="1",
+        align="stretch",
+        width="100%",
+    )
+
+
+def _desktop_row(item, idx, columns, on_update, on_delete) -> rx.Component:
+    cells = [_desktop_cell(item, idx, col, on_update) for col in columns]
     cells.append(
         rx.box(
             rx.button(
@@ -60,6 +90,7 @@ def _row(item, idx, columns, on_update, on_delete) -> rx.Component:
                 variant="ghost",
                 color_scheme="gray",
                 size="2",
+                aria_label="항목 삭제",
             ),
             flex="0 0 auto",
         )
@@ -74,6 +105,42 @@ def _row(item, idx, columns, on_update, on_delete) -> rx.Component:
     )
 
 
+def _mobile_row(item, idx, columns, on_update, on_delete, row_label: str) -> rx.Component:
+    return rx.vstack(
+        rx.hstack(
+            rx.text(
+                row_label,
+                color=COLOR_INK,
+                style={"font_size": "14px", "font_weight": "700"},
+            ),
+            rx.spacer(),
+            rx.button(
+                "삭제",
+                on_click=lambda: on_delete(idx),
+                variant="ghost",
+                color_scheme="gray",
+                size="2",
+                # 시각 라벨이 "삭제"이므로 aria_label 중복 제거
+            ),
+            width="100%",
+            align="center",
+        ),
+        rx.grid(
+            *[_mobile_field(item, idx, col, on_update) for col in columns],
+            columns={"initial": "1", "xs": "2"},
+            spacing="3",
+            width="100%",
+        ),
+        spacing="3",
+        align="stretch",
+        width="100%",
+        padding="16px",
+        border=f"1px solid {COLOR_HAIRLINE}",
+        border_radius="18px",
+        bg=COLOR_CANVAS,
+    )
+
+
 def editable_table(
     rows,
     columns: list[dict],
@@ -81,6 +148,7 @@ def editable_table(
     on_add,
     on_delete,
     add_label: str = "+ 항목 추가",
+    row_label: str = "항목",
 ) -> rx.Component:
     """편집 가능한 테이블.
 
@@ -112,24 +180,42 @@ def editable_table(
         border_bottom=f"1px solid {COLOR_HAIRLINE}",
     )
 
+    desktop_table = rx.box(
+        rx.vstack(
+            header,
+            rx.foreach(
+                rows,
+                lambda item, idx: _desktop_row(item, idx, columns, on_update, on_delete),
+            ),
+            spacing="0",
+            align="stretch",
+            width="100%",
+            min_width="640px",
+        ),
+        width="100%",
+        overflow_x="auto",
+        border=f"1px solid {COLOR_HAIRLINE}",
+        border_radius="14px",
+        bg=COLOR_CANVAS,
+        display={"initial": "none", "md": "block"},
+    )
+
+    mobile_table = rx.vstack(
+        rx.foreach(
+            rows,
+            lambda item, idx: _mobile_row(item, idx, columns, on_update, on_delete, row_label),
+        ),
+        spacing="3",
+        align="stretch",
+        width="100%",
+        display={"initial": "flex", "md": "none"},
+    )
+
     return rx.vstack(
         rx.box(
-            rx.vstack(
-                header,
-                rx.foreach(
-                    rows,
-                    lambda item, idx: _row(item, idx, columns, on_update, on_delete),
-                ),
-                spacing="0",
-                align="stretch",
-                width="100%",
-                min_width="640px",
-            ),
+            mobile_table,
+            desktop_table,
             width="100%",
-            overflow_x="auto",
-            border=f"1px solid {COLOR_HAIRLINE}",
-            border_radius="14px",
-            bg=COLOR_CANVAS,
         ),
         rx.button(
             add_label,
@@ -139,6 +225,7 @@ def editable_table(
             size="2",
             radius="full",
             margin_top="0.75rem",
+            aria_label=add_label.replace("+ ", ""),
         ),
         spacing="0",
         align="start",

@@ -1,0 +1,152 @@
+{
+  "cases": [
+    {
+      "id": "approve_cashflow_update",
+      "fixture": "balanced_profile.json",
+      "steps": [
+        {
+          "id": "propose",
+          "message": "저축을 120만원으로 변경해",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "proposal_pending",
+          "response_contains": [
+            "저축을(를) ₩1,200,000으로 변경하는 제안을 만들었습니다.",
+            "적용하려면 '승인'이라고 답하세요."
+          ]
+        },
+        {
+          "id": "approve",
+          "message": "승인",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "applied",
+          "response_contains": [
+            "저축 변경을 적용했습니다.",
+            "새 값은 ₩1,200,000"
+          ]
+        }
+      ],
+      "final_snapshot_assertions": {
+        "cashflow.expense.저축": 1200000
+      }
+    },
+    {
+      "id": "reject_cashflow_update",
+      "fixture": "balanced_profile.json",
+      "steps": [
+        {
+          "id": "propose",
+          "message": "투자를 50만원으로 수정해",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "proposal_pending",
+          "response_contains": [
+            "투자을(를) ₩500,000으로 변경하는 제안을 만들었습니다."
+          ]
+        },
+        {
+          "id": "reject",
+          "message": "취소",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "rejected",
+          "response_contains": [
+            "대기 중이던 변경 제안을 취소했습니다."
+          ]
+        }
+      ],
+      "final_snapshot_assertions": {
+        "cashflow.expense.투자": 200000
+      }
+    },
+    {
+      "id": "approve_simulation_update",
+      "fixture": "balanced_profile.json",
+      "steps": [
+        {
+          "id": "propose",
+          "message": "투자수익률을 8%로 변경해",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "proposal_pending",
+          "response_contains": [
+            "투자수익률을(를) 8.0%으로 변경하는 제안을 만들었습니다.",
+            "적용하려면 '승인'이라고 답하세요."
+          ]
+        },
+        {
+          "id": "approve",
+          "message": "승인",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "applied",
+          "response_contains": [
+            "투자수익률 변경을 적용했습니다."
+          ]
+        }
+      ],
+      "final_snapshot_assertions": {
+        "simulation.root.investment_return": 8.0
+      }
+    },
+    {
+      "id": "approve_structured_savings_update",
+      "fixture": "balanced_profile.json",
+      "steps": [
+        {
+          "id": "propose",
+          "message": "update savings[0].amount 30000000",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "proposal_pending",
+          "response_contains": [
+            "savings[0].amount을(를) ₩30,000,000으로 변경하는 제안을 만들었습니다."
+          ]
+        },
+        {
+          "id": "approve",
+          "message": "승인",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "applied",
+          "response_contains": [
+            "savings[0].amount 변경을 적용했습니다."
+          ]
+        }
+      ],
+      "final_snapshot_assertions": {
+        "savings.0.amount": 30000000
+      }
+    },
+    {
+      "id": "approve_structured_goal_update",
+      "fixture": "balanced_profile.json",
+      "steps": [
+        {
+          "id": "propose",
+          "message": "update goals[0].monthly_contribution 700000",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "proposal_pending",
+          "response_contains": [
+            "goals[0].monthly_contribution을(를) ₩700,000으로 변경하는 제안을 만들었습니다."
+          ]
+        },
+        {
+          "id": "approve",
+          "message": "승인",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "applied",
+          "response_contains": [
+            "goals[0].monthly_contribution 변경을 적용했습니다."
+          ]
+        }
+      ],
+      "final_snapshot_assertions": {
+        "goals.0.monthly_contribution": 700000
+      }
+    }
+  ]
+}

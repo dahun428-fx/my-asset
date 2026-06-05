@@ -1,3 +1,4 @@
+from .assistant_panel import assistant_panel
 from .delta_chip import delta_chip, neutral_chip
 from .editable_table import editable_table
 from .empty_state import empty_state
@@ -11,6 +12,7 @@ from .sub_nav import sub_nav
 from .theme_toggle import theme_toggle
 
 __all__ = [
+    "assistant_panel",
     "delta_chip",
     "neutral_chip",
     "editable_table",

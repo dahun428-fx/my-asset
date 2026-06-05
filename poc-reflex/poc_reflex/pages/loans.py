@@ -114,7 +114,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
                     size="1",
                     weight="bold",
                     color=COLOR_PRIMARY,
-                    text_transform="uppercase",
+                    # uppercase는 한국어에 무효 → letter_spacing만 유지
                     letter_spacing="0.04em",
                 ),
                 rx.cond(
@@ -198,6 +198,11 @@ def _loan_card(item: rx.Var) -> rx.Component:
         width="100%",
         transition="background-color 0.18s ease",
         _hover={"background_color": COLOR_CANVAS},
+        style={
+            "@media (prefers-reduced-motion: reduce)": {
+                "transition": "none",
+            },
+        },
     )
 
 
@@ -206,7 +211,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
 
 def page() -> rx.Component:
     return rx.vstack(
-        hero("Liabilities", "대출 · 부채", "갚아야 할 돈, 정직하게."),
+        hero("부채", "대출 · 부채", "갚아야 할 돈, 정직하게."),
         rx.cond(
             State.loans.length() == 0,
             empty_state(
@@ -227,6 +232,7 @@ def page() -> rx.Component:
             on_add=State.add_loans,
             on_delete=State.delete_loans,
             add_label="+ 대출 추가",
+            row_label="대출",
         ),
         section_label("요약"),
         rx.grid(

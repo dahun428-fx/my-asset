@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..styles import COLOR_INK, COLOR_INK_MUTED_48, COLOR_PRIMARY
+from ..styles import COLOR_INK, COLOR_INK_MUTED_48, COLOR_PRIMARY, NAV_ACTIVE_GRADIENT
 
 
 def _next_theme(current: str) -> str:
@@ -50,17 +50,23 @@ def theme_toggle(
         )
 
     if variant == "icon-only":
-        return rx.box(
+        return rx.button(
             rx.icon(icon_name, size=18, color=COLOR_INK_MUTED_48),
             on_click=on_toggle,
-            cursor="pointer",
-            padding="6px",
-            border_radius="8px",
+            padding="8px",
+            border_radius="12px",
             display="inline-flex",
             align_items="center",
             justify_content="center",
             transition="background-color 0.12s ease",
-            _hover={"background": "rgba(0,0,0,0.04)"},
+            variant="ghost",
+            aria_label="테마 변경",
+            _hover={"background": "rgba(24,22,26,0.04)"},
+            style={
+                "@media (prefers-reduced-motion: reduce)": {
+                    "transition": "none",
+                },
+            },
         )
 
     # with-label — light(기본)이 아니면 accent 색으로 active 상태 강조
@@ -69,19 +75,30 @@ def theme_toggle(
         if isinstance(current_theme, rx.Var)
         else (COLOR_PRIMARY if current_theme != "light" else COLOR_INK_MUTED_48)
     )
-    return rx.hstack(
-        rx.icon(icon_name, size=16, color=accent),
+    return rx.button(
+        rx.icon(icon_name, size=16, color=accent, aria_hidden="true"),
         rx.text(
             label,
             color=accent,
-            style={"font_size": "13px"},
+            style={"font_size": "13px", "font_weight": "600"},
         ),
         on_click=on_toggle,
-        cursor="pointer",
-        padding="8px 12px",
-        border_radius="8px",
+        padding="10px 12px",
+        border_radius="12px",
         spacing="2",
         align="center",
+        justify="start",
+        width="100%",
+        variant="ghost",
+        # 시각 라벨이 존재 — aria_label 제거 (중복 발음 회피)
+        background=rx.cond(current_theme != "light", NAV_ACTIVE_GRADIENT, "transparent")
+        if isinstance(current_theme, rx.Var)
+        else (NAV_ACTIVE_GRADIENT if current_theme != "light" else "transparent"),
         transition="background-color 0.12s ease",
-        _hover={"background": "rgba(0,0,0,0.04)"},
+        _hover={"background": "rgba(24,22,26,0.04)"},
+        style={
+            "@media (prefers-reduced-motion: reduce)": {
+                "transition": "none",
+            },
+        },
     )

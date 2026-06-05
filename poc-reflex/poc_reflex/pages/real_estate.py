@@ -23,7 +23,7 @@ _COLUMNS = [
 
 def page() -> rx.Component:
     return rx.vstack(
-        hero("Real Estate", "부동산", "내가 살고 있는 곳, 가지고 있는 가치."),
+        hero("부동산", "부동산", "내가 살고 있는 곳, 가지고 있는 가치."),
         section_label("보유 부동산"),
         editable_table(
             State.real_estate,
@@ -32,6 +32,7 @@ def page() -> rx.Component:
             on_add=State.add_real_estate,
             on_delete=State.delete_real_estate,
             add_label="+ 부동산 추가",
+            row_label="부동산",
         ),
         rx.cond(
             State.real_estate.length() > 0,

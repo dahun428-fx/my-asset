@@ -1,0 +1,123 @@
+{
+  "savings": [
+    {
+      "type": "정기예금",
+      "institution": "신한은행",
+      "product": "안심예금",
+      "amount": 18000000,
+      "interest_rate": 3.5,
+      "maturity_date": "2027-01-31",
+      "note": ""
+    },
+    {
+      "type": "CMA",
+      "institution": "미래에셋",
+      "product": "현금파킹",
+      "amount": 7000000,
+      "interest_rate": 2.0,
+      "maturity_date": "",
+      "note": ""
+    }
+  ],
+  "real_estate": [
+    {
+      "type": "아파트",
+      "location": "수도권",
+      "acquired_date": "2021-03-01",
+      "purchase_price": 310000000,
+      "market_value": 360000000,
+      "deposit_received": 0,
+      "monthly_rent": 0,
+      "loan_balance": 180000000,
+      "note": "거주중"
+    }
+  ],
+  "investments": [
+    {
+      "type": "ETF",
+      "name": "KODEX 200",
+      "purchase_date": "2024-03-01",
+      "purchase_price": 50000,
+      "quantity": 100,
+      "current_price": 52000,
+      "annual_dividend": 120000,
+      "note": ""
+    },
+    {
+      "type": "주식",
+      "name": "삼성전자",
+      "purchase_date": "2023-05-01",
+      "purchase_price": 100000,
+      "quantity": 30,
+      "current_price": 110000,
+      "annual_dividend": 70000,
+      "note": ""
+    }
+  ],
+  "pension": [
+    {
+      "type": "개인형 IRP",
+      "institution": "미래에셋",
+      "product": "IRP",
+      "balance": 15000000,
+      "monthly_contribution": 300000,
+      "expected_payout_age": 65,
+      "note": ""
+    }
+  ],
+  "loans": [
+    {
+      "type": "주택담보대출",
+      "institution": "국민은행",
+      "principal": 200000000,
+      "balance": 180000000,
+      "interest_rate": 3.7,
+      "monthly_payment": 970000,
+      "repayment_type": "원리금균등",
+      "maturity_date": "2045-02-01",
+      "is_owner_resident": false,
+      "note": ""
+    },
+    {
+      "type": "마이너스통장",
+      "institution": "신한은행",
+      "principal": 0,
+      "balance": 5000000,
+      "interest_rate": 5.5,
+      "monthly_payment": 100000,
+      "repayment_type": "만기일시",
+      "maturity_date": "2027-12-31",
+      "credit_limit": 20000000,
+      "note": ""
+    }
+  ],
+  "cashflow": {
+    "income": {
+      "급여": 4000000,
+      "이자수입": 50000
+    },
+    "expense": {
+      "주거비": 900000,
+      "생활비": 700000,
+      "대출상환": 1070000,
+      "저축": 800000,
+      "투자": 200000
+    }
+  },
+  "simulation": {
+    "savings_return": 3.5,
+    "investment_return": 7.0,
+    "real_estate_appreciation": 3.0,
+    "inflation": 2.5,
+    "years": 5
+  },
+  "goals": [
+    {
+      "name": "긴급자금",
+      "target_amount": 30000000,
+      "current_amount": 12000000,
+      "monthly_contribution": 500000,
+      "target_date": "2028-12-31"
+    }
+  ]
+}

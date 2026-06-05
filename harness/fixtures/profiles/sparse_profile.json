@@ -1,0 +1,36 @@
+{
+  "savings": [
+    {
+      "type": "보통예금",
+      "institution": "",
+      "product": "",
+      "amount": "",
+      "interest_rate": "",
+      "maturity_date": "",
+      "note": ""
+    }
+  ],
+  "real_estate": [],
+  "investments": [
+    {
+      "type": "ETF",
+      "name": "테스트",
+      "purchase_date": "",
+      "purchase_price": 0,
+      "quantity": "",
+      "current_price": null,
+      "annual_dividend": "",
+      "note": ""
+    }
+  ],
+  "pension": [],
+  "loans": [],
+  "cashflow": {
+    "income": {},
+    "expense": {}
+  },
+  "simulation": {
+    "years": 2
+  },
+  "goals": []
+}

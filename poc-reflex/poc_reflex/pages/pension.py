@@ -46,7 +46,8 @@ def _excluded_chip() -> rx.Component:
             weight="medium",
             style={"font_size": "11px", "line_height": "1"},
         ),
-        bg=COLOR_INK_MUTED_48 + "1f",  # ~12% alpha — neutral 배경
+        # 알파 0x1f(12%) → 0x33(20%) 가시성 강화
+        bg=COLOR_INK_MUTED_48 + "33",
         padding="2px 8px",
         border_radius="9999px",
         style={"display": "inline-flex", "align_items": "center"},
@@ -82,7 +83,9 @@ def _pension_card(item: rx.Var) -> rx.Component:
             # ─── product (제목) ───
             rx.text(
                 item["product"],
-                as_="div",
+                # 카드 안 서브 헤딩 시맨틱 (페이지 h1 → section_label h2 → 카드 h3)
+                role="heading",
+                aria_level="3",
                 color=COLOR_INK,
                 font_size="18px",
                 margin_top="0.25rem",
@@ -148,7 +151,7 @@ def _pension_card(item: rx.Var) -> rx.Component:
 
 def page() -> rx.Component:
     return rx.vstack(
-        hero("Pension", "연금자산", "IRP · 회사 DC · 국민연금까지."),
+        hero("연금", "연금자산", "IRP · 회사 DC · 국민연금까지."),
         rx.cond(
             State.pension.length() == 0,
             empty_state(
@@ -169,6 +172,7 @@ def page() -> rx.Component:
             on_add=State.add_pension,
             on_delete=State.delete_pension,
             add_label="+ 연금 추가",
+            row_label="연금",
         ),
         section_label("요약"),
         rx.grid(

@@ -15,7 +15,7 @@ def empty_state(
 ) -> rx.Component:
     children = [
         rx.box(
-            rx.icon("inbox", size=40, color=COLOR_INK_MUTED_48),
+            rx.icon("inbox", size=40, color=COLOR_INK_MUTED_48, aria_hidden="true"),
             display="flex",
             align_items="center",
             justify_content="center",
@@ -25,11 +25,13 @@ def empty_state(
             bg=COLOR_PEARL,
             border=f"1px solid {COLOR_HAIRLINE}",
             margin="0 auto 1.5rem auto",
+            aria_hidden="true",
         ),
         rx.text(
             title,
-            as_="div",
             color=COLOR_INK,
+            role="heading",
+            aria_level="3",
             text_align="center",
             font_size="20px",
             style={"font_weight": "600", "letter_spacing": "-0.01em", "text_decoration": "none"},
@@ -41,6 +43,8 @@ def empty_state(
             text_align="center",
             margin_top="0.5rem",
             margin_bottom="2rem",
+            max_width="480px",
+            style={"line_height": "1.6"},
         ),
     ]
     if cta_label and on_cta_click is not None:
@@ -50,7 +54,8 @@ def empty_state(
                 on_click=on_cta_click,
                 size="3",
                 radius="full",
-                color_scheme="blue",
+                # editorial palette teal (Radix "blue" 와 mismatch 해소)
+                style={"background_color": "#0f766e", "color": "#fffaf4"},
             )
         )
 

@@ -1,0 +1,85 @@
+{
+  "cases": [
+    {
+      "id": "mixed_read_write_balanced",
+      "fixture": "balanced_profile.json",
+      "steps": [
+        {
+          "id": "read_net_worth",
+          "message": "내 순자산이 얼마야?",
+          "current_year": 2026,
+          "expected_mode": "read",
+          "response_contains": [
+            "현재 순자산은 ₩223,500,000입니다."
+          ]
+        },
+        {
+          "id": "propose_cashflow_change",
+          "message": "저축을 120만원으로 변경해",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "proposal_pending",
+          "response_contains": [
+            "저축을(를) ₩1,200,000으로 변경하는 제안을 만들었습니다."
+          ]
+        },
+        {
+          "id": "approve_cashflow_change",
+          "message": "승인",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "applied",
+          "response_contains": [
+            "저축 변경을 적용했습니다."
+          ]
+        },
+        {
+          "id": "read_cashflow_after_change",
+          "message": "저축률이 왜 낮아?",
+          "current_year": 2026,
+          "expected_mode": "read",
+          "response_contains": [
+            "월 잉여금은 ₩-20,000입니다.",
+            "저축률은 -0.5%입니다."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "simulation_then_cancel",
+      "fixture": "balanced_profile.json",
+      "steps": [
+        {
+          "id": "propose_sim_change",
+          "message": "투자수익률을 8%로 변경해",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "proposal_pending",
+          "response_contains": [
+            "투자수익률을(를) 8.0%으로 변경하는 제안을 만들었습니다."
+          ]
+        },
+        {
+          "id": "cancel_sim_change",
+          "message": "취소",
+          "current_year": 2026,
+          "expected_mode": "write",
+          "expected_status": "rejected",
+          "response_contains": [
+            "대기 중이던 변경 제안을 취소했습니다."
+          ]
+        },
+        {
+          "id": "read_projection_after_cancel",
+          "message": "시뮬레이션 기준 마지막 순자산은?",
+          "current_year": 2026,
+          "expected_mode": "read",
+          "response_contains": [
+            "현재 시뮬레이션 기준 마지막 연도는 2031년입니다.",
+            "그 시점의 예상 순자산은 ₩420,272,236입니다."
+          ]
+        }
+      ]
+    }
+  ]
+}

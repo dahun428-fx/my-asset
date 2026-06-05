@@ -31,7 +31,7 @@ from .pages import (
     simulation,
 )
 from .state import State
-from .styles import COLOR_INK
+from .styles import COLOR_CANVAS, COLOR_INK
 
 
 def _wrap(content_fn, page_name: str, route: str):
@@ -40,8 +40,9 @@ def _wrap(content_fn, page_name: str, route: str):
         return rx.theme(
             page_layout(content_fn(), page_name, route),
             appearance=rx.cond(State.theme_mode == "dark", "dark", "light"),
-            accent_color="blue",
-            gray_color="slate",
+            # editorial teal — Radix `jade`가 가장 가까움 (스타일 토큰 #0f766e와 정합)
+            accent_color="jade",
+            gray_color="sand",
             radius="medium",
             scaling="100%",
         )
@@ -58,8 +59,9 @@ app = rx.App(
         scaling="100%",
     ),
     style={
-        "font_family": '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif',
+        "font_family": '"SF Pro Text", "IBM Plex Sans KR", "Pretendard", system-ui, sans-serif',
         "color": COLOR_INK,
+        "background_color": COLOR_CANVAS,
     },
 )
 

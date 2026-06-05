@@ -34,6 +34,8 @@ def _flow_edit_row(kv, on_change) -> rx.Component:
                 size="2",
                 text_align="right",
                 width="150px",
+                aria_label=kv[0],
+                name="cashflow_" + kv[0],
                 style=TABULAR_NUMS_STYLE,
             ),
             debounce_timeout=350,
@@ -90,7 +92,7 @@ def _chart_panel(fig_var) -> rx.Component:
 
 def page() -> rx.Component:
     return rx.vstack(
-        hero("Cash Flow", "월별 현금흐름", "들어오는 돈, 나가는 돈."),
+        hero("현금흐름", "월별 현금흐름", "들어오는 돈, 나가는 돈."),
         section_label("요약"),
         rx.grid(
             metric_card("월 잉여금", State.won_monthly_surplus,

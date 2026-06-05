@@ -75,7 +75,7 @@ def _content() -> rx.Component:
 
 def page() -> rx.Component:
     return rx.vstack(
-        hero("History", "연도별 이력", "5년의 흐름 속에 진짜 변화가 보인다."),
+        hero("이력", "연도별 이력", "5년의 흐름 속에 진짜 변화가 보인다."),
         rx.cond(
             State.has_history,
             _content(),

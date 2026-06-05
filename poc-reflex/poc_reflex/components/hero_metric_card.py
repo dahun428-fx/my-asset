@@ -9,12 +9,11 @@ from __future__ import annotations
 import reflex as rx
 
 from ..styles import (
-    COLOR_CANVAS,
+    COLOR_ACCENT_WARM,
     COLOR_HAIRLINE,
-    COLOR_INK,
-    COLOR_INK_MUTED_48,
-    COLOR_PEARL,
-    COLOR_PRIMARY,
+    COLOR_PRIMARY_ON_DARK,
+    HERO_GRADIENT,
+    SHADOW_LG,
     GAIN_GREEN,
     LOSS_RED,
 )
@@ -41,27 +40,30 @@ def hero_metric_card(
     top_row_left = rx.vstack(
         rx.text(
             eyebrow,
-            color=COLOR_INK_MUTED_48,
+            # WCAG AA 대비비 4.5:1 확보 (0.72 → 0.88)
+            color="rgba(255, 250, 244, 0.88)",
             style={
                 "font_size": "12px",
-                "font_weight": "600",
-                "letter_spacing": "0.04em",
+                "font_weight": "700",
+                "letter_spacing": "0.14em",
                 "text_transform": "uppercase",
             },
         ),
         rx.text(
             value,
-            color=COLOR_INK,
+            color="#fffaf4",
             style={
-                "font_size": "44px",
-                "font_weight": "600",
-                "line_height": "1.07",
-                "letter_spacing": "-0.02em",
-                "margin_top": "4px",
+                "font_family": '"Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
+                # clamp 최소값 ↓ (32px → mobile 큰 금액 overflow 해소)
+                "font_size": "clamp(32px, 7vw, 64px)",
+                "font_weight": "700",
+                "line_height": "0.96",
+                "letter_spacing": "-0.05em",
+                "margin_top": "8px",
                 "font_feature_settings": '"tnum" 1, "kern" 1',
                 "font_variant_numeric": "tabular-nums",
                 "text_decoration": "none",
-                "white_space": "nowrap",
+                "overflow_wrap": "anywhere",
             },
         ),
         spacing="0",
@@ -95,21 +97,28 @@ def hero_metric_card(
     description_block = (
         rx.text(
             description,
-            color=COLOR_INK_MUTED_48,
-            margin_top="6px",
-            style={"font_size": "13px"},
+            # WCAG AA 대비비 강화 (0.78 → 0.92)
+            color="rgba(255, 250, 244, 0.92)",
+            margin_top="10px",
+            style={"font_size": "14px", "line_height": "1.6"},
         )
         if description is not None
         else rx.fragment()
     )
 
     return rx.box(
+        rx.box(
+            width="72px",
+            height="1px",
+            background="rgba(255, 250, 244, 0.28)",
+            margin_bottom="24px",
+        ),
         rx.flex(
             rx.vstack(
                 top_row_left,
                 description_block,
                 delta_block,
-                spacing="2",
+                spacing="3",
                 align="start",
                 flex="1",
             ),
@@ -117,16 +126,45 @@ def hero_metric_card(
             direction={"initial": "column", "md": "row"},
             align="start",
             justify="between",
-            gap="4",
+            gap="5",
             width="100%",
         ),
-        padding=rx.breakpoints(initial="20px 22px", md="28px 32px"),
-        bg=COLOR_PEARL,
-        border=f"1px solid {COLOR_HAIRLINE}",
-        border_left=f"3px solid {COLOR_PRIMARY}",
+        padding=rx.breakpoints(initial="24px 22px", md="34px 34px"),
+        background=HERO_GRADIENT,
+        # border 알파 0.08 → 0.16 (visible inner ring)
+        border=f"1px solid rgba(255, 250, 244, 0.16)",
         border_radius="20px",
         width="100%",
-        transition="all 0.2s ease",
-        _hover={"background_color": COLOR_CANVAS, "transform": "translateY(-1px)"},
+        box_shadow=SHADOW_LG,
+        position="relative",
         overflow="hidden",
+        transition="transform 0.2s ease, box-shadow 0.2s ease",
+        _before={
+            "content": '""',
+            "position": "absolute",
+            "inset": "0",
+            "background": (
+                "radial-gradient(circle at top right, rgba(88, 199, 187, 0.30), transparent 24%),"
+                " radial-gradient(circle at bottom left, rgba(197, 138, 58, 0.18), transparent 26%)"
+            ),
+            "pointer_events": "none",
+        },
+        _after={
+            "content": '""',
+            "position": "absolute",
+            "top": "20px",
+            "right": "24px",
+            "width": "64px",
+            "height": "64px",
+            "border": f"1px solid {COLOR_PRIMARY_ON_DARK}33",
+            "border_radius": "9999px",
+            "pointer_events": "none",
+        },
+        _hover={"transform": "translateY(-2px)", "box_shadow": SHADOW_LG},
+        style={
+            "@media (prefers-reduced-motion: reduce)": {
+                "transition": "none",
+                "transform": "none",
+            },
+        },
     )

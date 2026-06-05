@@ -1,0 +1,122 @@
+{
+  "cases": [
+    {
+      "id": "balanced_profile",
+      "fixture": "balanced_profile.json",
+      "expected_metrics": {
+        "total_savings": 25000000,
+        "total_real_estate_value": 360000000,
+        "total_real_estate_equity": 180000000,
+        "total_investments": 8500000,
+        "total_pension": 15000000,
+        "total_loans": 185000000,
+        "total_assets_gross": 408500000,
+        "net_worth": 223500000,
+        "debt_ratio_pct": 45.28763769889841,
+        "total_income": 4050000,
+        "total_expense": 3670000,
+        "monthly_surplus": 380000,
+        "savings_rate_pct": 9.382716049382717,
+        "credit_line_usage_pct": 25.0,
+        "weighted_avg_loan_rate": 3.7486486486486488,
+        "monthly_loan_payment": 1070000,
+        "estimated_monthly_interest": 64166,
+        "total_monthly_rent": 0,
+        "real_estate_appreciation": 50000000,
+        "total_investment_cost": 8000000,
+        "investment_profit": 500000,
+        "investment_return_rate": 6.25,
+        "annual_dividend": 190000,
+        "monthly_pension_contribution": 300000,
+        "annual_pension_contribution": 3600000
+      },
+      "expected_alerts": [
+        "SAVINGS_RATE_UNDER_10"
+      ],
+      "expected_projection": {
+        "final_year": 2031,
+        "final_net_worth": 420272236.09062195,
+        "final_real_net_worth": 371459417.8319355
+      }
+    },
+    {
+      "id": "leveraged_profile",
+      "fixture": "leveraged_profile.json",
+      "expected_metrics": {
+        "total_savings": 2000000,
+        "total_real_estate_value": 470000000,
+        "total_real_estate_equity": 150000000,
+        "total_investments": 900000,
+        "total_pension": 5000000,
+        "total_loans": 336000000,
+        "total_assets_gross": 477900000,
+        "net_worth": 141900000,
+        "debt_ratio_pct": 70.30759573132454,
+        "total_income": 3200000,
+        "total_expense": 3120000,
+        "monthly_surplus": 80000,
+        "savings_rate_pct": 2.5,
+        "credit_line_usage_pct": 80.0,
+        "weighted_avg_loan_rate": 4.2,
+        "monthly_loan_payment": 1500000,
+        "estimated_monthly_interest": 1666,
+        "total_monthly_rent": 0,
+        "real_estate_appreciation": 20000000,
+        "total_investment_cost": 1000000,
+        "investment_profit": -100000,
+        "investment_return_rate": -10.0,
+        "annual_dividend": 0,
+        "monthly_pension_contribution": 0,
+        "annual_pension_contribution": 0
+      },
+      "expected_alerts": [
+        "R03_CREDIT_LINE_USAGE_HIGH",
+        "R15_OWNER_RESIDENT_MORTGAGE",
+        "DEBT_RATIO_OVER_50",
+        "SAVINGS_RATE_UNDER_10"
+      ],
+      "expected_projection": {
+        "final_year": 2029,
+        "final_net_worth": 215225278.75,
+        "final_real_net_worth": 199858067.06228876
+      }
+    },
+    {
+      "id": "sparse_profile",
+      "fixture": "sparse_profile.json",
+      "expected_metrics": {
+        "total_savings": 0,
+        "total_real_estate_value": 0,
+        "total_real_estate_equity": 0,
+        "total_investments": 0,
+        "total_pension": 0,
+        "total_loans": 0,
+        "total_assets_gross": 0,
+        "net_worth": 0,
+        "debt_ratio_pct": 0.0,
+        "total_income": 0,
+        "total_expense": 0,
+        "monthly_surplus": 0,
+        "savings_rate_pct": 0.0,
+        "credit_line_usage_pct": 0.0,
+        "weighted_avg_loan_rate": 0.0,
+        "monthly_loan_payment": 0,
+        "estimated_monthly_interest": 0,
+        "total_monthly_rent": 0,
+        "real_estate_appreciation": 0,
+        "total_investment_cost": 0,
+        "investment_profit": 0,
+        "investment_return_rate": 0.0,
+        "annual_dividend": 0,
+        "monthly_pension_contribution": 0,
+        "annual_pension_contribution": 0
+      },
+      "expected_alerts": [],
+      "expected_projection": {
+        "final_year": 2028,
+        "final_net_worth": 0.0,
+        "final_real_net_worth": 0.0
+      }
+    }
+  ]
+}

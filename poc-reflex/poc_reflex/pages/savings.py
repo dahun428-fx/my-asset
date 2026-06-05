@@ -24,7 +24,7 @@ _COLUMNS = [
 
 def page() -> rx.Component:
     return rx.vstack(
-        hero("Savings", "예적금 · 현금", "안전한 저축의 현황을 한눈에."),
+        hero("예적금", "예적금 · 현금", "안전한 저축의 현황을 한눈에."),
         section_label("보유 상품"),
         editable_table(
             State.savings,
@@ -33,6 +33,7 @@ def page() -> rx.Component:
             on_add=State.add_savings,
             on_delete=State.delete_savings,
             add_label="+ 예적금 추가",
+            row_label="예적금",
         ),
         rx.cond(
             State.savings.length() > 0,

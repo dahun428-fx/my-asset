@@ -5,6 +5,25 @@
 
 데이터 백엔드는 리포 루트의 **`db.py` (MongoDB Atlas)** 를 Streamlit 앱과 공유한다.
 
+## 빠른 시작
+
+```bash
+cd /Users/2302-n0214/Documents/workspaces8/my-asset/poc-reflex
+uv sync                  # 의존성 설치 (최초 1회)
+uv run reflex run        # 개발 서버 — http://localhost:3001
+```
+
+자주 쓰는 명령:
+
+```bash
+uv run pytest -q                          # 테스트 (27 cases)
+pkill -f "reflex run" ; lsof -ti :3001 | xargs -r kill -9   # 포트 강제 정리
+rm -rf .web/.react-router .web/node_modules/.cache          # 빌드 캐시 초기화
+```
+
+> 처음 `reflex run` 시 Bun/Node 의존성 자동 설치 (수 분). 이후 재실행은 빠름.
+> MongoDB URI 미설정 시 앱은 빈 상태로 뜨고 상단 경고 배너 + "다시 시도" 버튼.
+
 ## 요구 사항
 
 - Python 3.12+
@@ -59,7 +78,7 @@ poc_reflex/
 ├── state.py          # 전역 State: 데이터 로드/저장(MongoDB) + 계산 var + CRUD 이벤트
 ├── backend.py        # 리포 루트 db.py 를 패키지에서 import 하는 shim
 ├── charts.py         # 순수 Plotly figure 빌더 (현금흐름·시뮬·sparkline)
-├── styles.py         # Apple 디자인 토큰
+├── styles.py         # Editorial 디자인 토큰 (teal·ink·gold)
 ├── components/       # sidebar, sub_nav, layout(연결 배너), editable_table, metric_card …
 └── pages/            # dashboard, savings, real_estate, investments, pension,
                       # loans, cashflow, simulation, goals, history
@@ -84,9 +103,12 @@ poc_reflex/
 | `cashflow` | `{income: {라벨: int}, expense: {라벨: int}}` |
 | `simulation` | savings_return, investment_return, real_estate_appreciation, inflation, years |
 
-## 디자인 원칙 (DESIGN.md)
+## 디자인 원칙
 
-- Action Blue `#0066cc` 단일 액센트, Ink `#1d1d1f`, Parchment/Pearl 표면
+- **Editorial 톤** — Teal `#0f766e` 단일 액센트, Ink `#18161a`, Parchment `#f1e8dd` / Pearl `#fffaf4` 표면, Warm gold `#c58a3a` eyebrow
+- 헤드라인 serif (`"Iowan Old Style"`), 본문 sans (`"SF Pro Text"`, `"IBM Plex Sans KR"`, `"Pretendard"`)
 - **이모지 미사용** (UI chrome)
-- 손익(±)에 한해 muted green/red 허용
-- 9999px pill 버튼, tabular-nums 큰 숫자
+- 손익(±)에 한해 muted green `#2e7d61` / red `#b7493f` 허용
+- 9999px pill 버튼, `font-variant-numeric: tabular-nums` 큰 숫자
+- Reflex `accent_color="jade" gray_color="sand"` (Radix 토큰 정합)
+- 접근성: `prefers-reduced-motion` 일관 존중, heading 위계 `role="heading" aria_level`

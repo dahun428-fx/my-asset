@@ -22,6 +22,10 @@ backup/
 # Planning artifacts
 tasks/
 
+# Harness run outputs (generated reports + traces)
+artifacts/
+poc-reflex/artifacts/
+
 # IDE
 .vscode/
 .idea/

@@ -24,7 +24,7 @@ from ..styles import (
 
 def _scenario_button(label: str) -> rx.Component:
     is_active = State.sim_scenario == label
-    return rx.box(
+    return rx.button(
         rx.text(
             label,
             color=rx.cond(is_active, COLOR_PRIMARY, COLOR_INK_MUTED_80),
@@ -37,9 +37,15 @@ def _scenario_button(label: str) -> rx.Component:
         border=rx.cond(is_active, f"1px solid {COLOR_PRIMARY}", f"1px solid {COLOR_HAIRLINE}"),
         border_radius="10px",
         width="100%",
-        cursor="pointer",
-        transition="all 0.18s ease",
+        variant="ghost",
+        aria_label=f"{label} 시나리오 적용",
+        transition="background-color 0.18s ease, border-color 0.18s ease",
         _hover={"border_color": COLOR_PRIMARY},
+        style={
+            "@media (prefers-reduced-motion: reduce)": {
+                "transition": "none",
+            },
+        },
     )
 
 
@@ -56,6 +62,8 @@ def _assumption_input(label: str, field: str, unit: str) -> rx.Component:
                         on_change=lambda v: State.set_sim(field, v),
                         size="2",
                         width="84px",
+                        aria_label=label,
+                        name=field,
                         style=TABULAR_NUMS_STYLE,
                     ),
                     debounce_timeout=350,
@@ -78,7 +86,7 @@ def _assumption_input(label: str, field: str, unit: str) -> rx.Component:
 
 def page() -> rx.Component:
     return rx.vstack(
-        hero("Projection", "자산 성장 시뮬레이션", "지금부터 30년, 어디까지 갈 수 있을까."),
+        hero("시뮬레이션", "자산 성장 시뮬레이션", "지금부터 30년, 어디까지 갈 수 있을까."),
         rx.grid(
             _scenario_button("보수"),
             _scenario_button("기본"),

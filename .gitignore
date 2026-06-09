@@ -6,6 +6,16 @@ dist/
 wheels/
 *.egg-info
 
+# Test / tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.code-review-graph/
+
+# Node (web/ Next.js app — see web/.gitignore for the rest)
+node_modules/
+.next/
+
 # Virtual environments
 .venv
 

@@ -30,6 +30,32 @@ SHADOW_SM = "0 8px 24px rgba(50, 38, 28, 0.06)"
 SHADOW_MD = "0 18px 48px rgba(42, 31, 24, 0.10)"
 SHADOW_LG = "0 28px 80px rgba(30, 22, 17, 0.16)"
 
+# ─── Layout / Spacing System ───
+PAGE_CONTENT_MAX_WIDTH = "1240px"
+PAGE_CONTENT_PADDING = {
+    "initial": "1.25rem 1rem 4rem 1rem",
+    "sm": "1.75rem 1.5rem 4.5rem 1.5rem",
+    "md": "2.5rem 2.25rem 5rem 2.25rem",
+}
+SECTION_STACK_SPACING = {"initial": "3", "md": "4"}
+GRID_SPACING = {"initial": "3", "md": "4"}
+CARD_PADDING = {"initial": "18px 18px", "md": "22px 24px"}
+CARD_PADDING_COMPACT = {"initial": "16px 18px", "md": "20px 22px"}
+CARD_PADDING_LG = {"initial": "22px", "md": "26px"}
+PANEL_RADIUS = "22px"
+PANEL_RADIUS_SM = "18px"
+PANEL_RADIUS_LG = "24px"
+PANEL_RADIUS_XS = "14px"
+HERO_MARGIN_BOTTOM = "2.75rem"
+SECTION_LABEL_MARGIN_TOP = "3.25rem"
+SECTION_LABEL_MARGIN_BOTTOM = "1.25rem"
+SECTION_TEXT_MARGIN_TOP = "0.75rem"
+TABLE_ROW_PADDING = "10px 12px"
+TABLE_HEADER_PADDING = "8px 12px"
+TABLE_MOBILE_CARD_PADDING = "16px"
+BADGE_PADDING = "6px 10px"
+SIDEBAR_WIDTH = {"initial": "64px", "md": "260px"}
+
 # 손익 색 (AD-2: delta 텍스트 한정)
 GAIN_GREEN = "#2e7d61"
 LOSS_RED = "#b7493f"

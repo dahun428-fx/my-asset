@@ -10,6 +10,10 @@ from ..styles import (
     COLOR_INK,
     COLOR_INK_MUTED_48,
     COLOR_INK_MUTED_80,
+    HERO_MARGIN_BOTTOM,
+    SECTION_LABEL_MARGIN_BOTTOM,
+    SECTION_LABEL_MARGIN_TOP,
+    SECTION_TEXT_MARGIN_TOP,
 )
 
 
@@ -32,7 +36,7 @@ def hero(eyebrow: str, title: str, lead: str | None = None) -> rx.Component:
             role="heading",
             aria_level="1",
             font_size={"initial": "34px", "sm": "42px", "md": "56px"},
-            margin_top="0.35rem",
+            margin_top="0.4rem",
             style={
                 "font_family": '"Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
                 "font_weight": "700",
@@ -50,7 +54,7 @@ def hero(eyebrow: str, title: str, lead: str | None = None) -> rx.Component:
                 size={"initial": "3", "md": "4"},
                 color=COLOR_INK_MUTED_80,
                 weight="regular",
-                margin_top="0.9rem",
+                margin_top=SECTION_TEXT_MARGIN_TOP,
                 max_width="720px",
                 style={"line_height": "1.65"},
             )
@@ -59,7 +63,7 @@ def hero(eyebrow: str, title: str, lead: str | None = None) -> rx.Component:
         *children,
         spacing="0",
         align="start",
-        margin_bottom="2.4rem",
+        margin_bottom=HERO_MARGIN_BOTTOM,
         width="100%",
     )
 
@@ -83,7 +87,7 @@ def section_label(text: str) -> rx.Component:
         rx.divider(border_color=COLOR_DIVIDER_SOFT, width="100%", aria_hidden="true"),
         spacing="3",
         align="center",
-        margin_top="3.4rem",
-        margin_bottom="1.3rem",
+        margin_top=SECTION_LABEL_MARGIN_TOP,
+        margin_bottom=SECTION_LABEL_MARGIN_BOTTOM,
         width="100%",
     )

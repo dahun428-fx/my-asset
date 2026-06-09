@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..styles import COLOR_HAIRLINE, COLOR_INK, COLOR_INK_MUTED_48, COLOR_PEARL
+from ..styles import (
+    COLOR_HAIRLINE,
+    COLOR_INK,
+    COLOR_INK_MUTED_48,
+    COLOR_PEARL,
+    PANEL_RADIUS_SM,
+    SECTION_TEXT_MARGIN_TOP,
+)
+from .primitives import soft_panel
 
 
 def empty_state(
@@ -41,7 +49,7 @@ def empty_state(
             size="3",
             color=COLOR_INK_MUTED_48,
             text_align="center",
-            margin_top="0.5rem",
+            margin_top=SECTION_TEXT_MARGIN_TOP,
             margin_bottom="2rem",
             max_width="480px",
             style={"line_height": "1.6"},
@@ -59,14 +67,14 @@ def empty_state(
             )
         )
 
-    return rx.vstack(
-        *children,
-        spacing="0",
-        align="center",
-        justify="center",
+    return soft_panel(
+        rx.vstack(
+            *children,
+            spacing="0",
+            align="center",
+            justify="center",
+            width="100%",
+        ),
         padding="4rem 2rem",
-        width="100%",
-        bg=COLOR_PEARL,
-        border=f"1px solid {COLOR_HAIRLINE}",
-        border_radius="18px",
+        radius=PANEL_RADIUS_SM,
     )

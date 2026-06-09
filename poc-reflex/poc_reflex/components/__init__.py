@@ -6,6 +6,7 @@ from .hero import hero, section_label
 from .hero_metric_card import hero_metric_card
 from .layout import page_layout
 from .metric_card import metric_card
+from .primitives import canvas_panel, content_grid, metric_grid, page_stack, section_stack, soft_panel, surface_card
 from .sidebar import sidebar
 from .sparkline import make_sparkline_figure, sparkline
 from .sub_nav import sub_nav
@@ -22,6 +23,13 @@ __all__ = [
     "hero_metric_card",
     "page_layout",
     "metric_card",
+    "canvas_panel",
+    "content_grid",
+    "metric_grid",
+    "page_stack",
+    "section_stack",
+    "soft_panel",
+    "surface_card",
     "sidebar",
     "sub_nav",
     "theme_toggle",

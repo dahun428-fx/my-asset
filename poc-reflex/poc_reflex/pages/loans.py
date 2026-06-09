@@ -10,19 +10,28 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..components import editable_table, empty_state, hero, metric_card, section_label
+from ..components import (
+    editable_table,
+    empty_state,
+    hero,
+    metric_card,
+    metric_grid,
+    page_stack,
+    section_label,
+    section_stack,
+    soft_panel,
+)
 from ..state import State
 from ..styles import (
     COLOR_CANVAS,
-    COLOR_HAIRLINE,
     COLOR_INK,
     COLOR_INK_MUTED_48,
     COLOR_INK_MUTED_80,
     COLOR_PARCHMENT,
-    COLOR_PEARL,
     COLOR_PRIMARY,
     DANGER_RED,
     LOSS_RED,
+    SECTION_TEXT_MARGIN_TOP,
     TABULAR_NUMS_STYLE,
     WARN_AMBER,
 )
@@ -105,7 +114,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
     is_mortgage_resident = item["is_mortgage_resident"]
     r03_active = item["is_credit_line"] & (State.credit_line_usage_pct >= 70)
 
-    return rx.box(
+    return soft_panel(
         rx.vstack(
             # ─── 상단 메타 (type / institution / 고금리) ───
             rx.hstack(
@@ -138,7 +147,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
                     "font_weight": "600",
                     "line_height": "1.1",
                     "letter_spacing": "-0.02em",
-                    "margin_top": "12px",
+                    "margin_top": SECTION_TEXT_MARGIN_TOP,
                     "text_decoration": "none",
                     "white_space": "nowrap",
                     **TABULAR_NUMS_STYLE,
@@ -149,7 +158,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
                 item["meta_line"],
                 size="2",
                 color=COLOR_INK_MUTED_80,
-                margin_top="0.5rem",
+                margin_top="0.55rem",
                 style=TABULAR_NUMS_STYLE,
             ),
             # ─── 마이너스통장 한도 / 사용률 ───
@@ -165,7 +174,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
                     rx.cond(r03_active, _r03_chip(), rx.fragment()),
                     spacing="2",
                     align="center",
-                    margin_top="0.5rem",
+                    margin_top="0.55rem",
                     wrap="wrap",
                 ),
                 rx.fragment(),
@@ -173,7 +182,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
             # ─── 주담대 + 세대주: R15 정보 칩 ───
             rx.cond(
                 is_mortgage_resident,
-                rx.box(_r15_chip(), margin_top="0.5rem"),
+                rx.box(_r15_chip(), margin_top="0.55rem"),
                 rx.fragment(),
             ),
             # ─── note ───
@@ -183,7 +192,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
                     item["note"],
                     size="1",
                     color=COLOR_INK_MUTED_48,
-                    margin_top="0.5rem",
+                    margin_top="0.55rem",
                 ),
                 rx.fragment(),
             ),
@@ -191,11 +200,6 @@ def _loan_card(item: rx.Var) -> rx.Component:
             align="start",
             width="100%",
         ),
-        padding=rx.breakpoints(initial="16px 18px", md="20px 24px"),
-        bg=COLOR_PEARL,
-        border=f"1px solid {COLOR_HAIRLINE}",
-        border_radius="18px",
-        width="100%",
         transition="background-color 0.18s ease",
         _hover={"background_color": COLOR_CANVAS},
         style={
@@ -210,7 +214,7 @@ def _loan_card(item: rx.Var) -> rx.Component:
 
 
 def page() -> rx.Component:
-    return rx.vstack(
+    return page_stack(
         hero("부채", "대출 · 부채", "갚아야 할 돈, 정직하게."),
         rx.cond(
             State.loans.length() == 0,
@@ -218,10 +222,9 @@ def page() -> rx.Component:
                 "등록된 대출이 없어요",
                 "주담대 · 신용대출 · 마이너스통장을 등록하면 부채 구조가 보입니다.",
             ),
-            rx.vstack(
+            section_stack(
                 rx.foreach(State.loans_display, _loan_card),
                 spacing="3",
-                width="100%",
             ),
         ),
         section_label("항목 편집"),
@@ -235,7 +238,7 @@ def page() -> rx.Component:
             row_label="대출",
         ),
         section_label("요약"),
-        rx.grid(
+        metric_grid(
             metric_card(
                 "총 대출잔액",
                 State.won_total_loans,
@@ -253,10 +256,5 @@ def page() -> rx.Component:
                 "잔액 가중 평균",
             ),
             columns={"initial": "1", "xs": "2", "md": "3"},
-            spacing={"initial": "3", "md": "4"},
-            width="100%",
         ),
-        width="100%",
-        spacing="0",
-        align="stretch",
     )

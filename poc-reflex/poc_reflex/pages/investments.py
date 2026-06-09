@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..components import editable_table, hero, metric_card, section_label
+from ..components import editable_table, hero, metric_card, metric_grid, page_stack, section_label, section_stack
 from ..state import State
 
 _COLUMNS = [
@@ -21,7 +21,7 @@ _COLUMNS = [
 
 
 def page() -> rx.Component:
-    return rx.vstack(
+    return page_stack(
         hero("투자", "투자자산", "포트폴리오 성과를 한눈에."),
         section_label("보유 종목"),
         editable_table(
@@ -35,24 +35,16 @@ def page() -> rx.Component:
         ),
         rx.cond(
             State.investments.length() > 0,
-            rx.vstack(
+            section_stack(
                 section_label("요약"),
-                rx.grid(
+                metric_grid(
                     metric_card("매수금액", State.won_total_investment_cost, "원금 합계"),
                     metric_card("평가금액", State.won_total_investments, "시가 × 수량", accent=True),
                     metric_card("평가손익", State.won_investment_profit, State.investment_return_rate_str),
                     metric_card("연간 배당", State.won_annual_dividend, "배당 합계"),
                     columns={"initial": "1", "xs": "2", "md": "4"},
-                    spacing={"initial": "3", "md": "4"},
-                    width="100%",
                 ),
-                spacing="0",
-                align="stretch",
-                width="100%",
             ),
             rx.fragment(),
         ),
-        width="100%",
-        spacing="0",
-        align="stretch",
     )

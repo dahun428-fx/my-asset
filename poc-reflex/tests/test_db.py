@@ -91,3 +91,22 @@ def test_goal_round_trip():
     for key in ("name", "target_amount", "current_amount", "monthly_contribution"):
         assert back[key] == item[key], key
     assert back["target_date"] == "2030-01-01"
+
+
+# ─── F0 신뢰도: _meta 사이드카가 save↔load 라운드트립에서 보존돼야 한다 ───
+_META = {"amount": {"source": "확인됨", "updated_at": "2026-06-05"}}
+
+
+def test_meta_survives_round_trip_all_domains():
+    """모든 도메인 매퍼가 _meta 사이드카를 저장·복원해야 한다(소실 시 신뢰도 영속 불가)."""
+    cases = [
+        (db._savings_to_doc, db._doc_to_savings, {"amount": 1, "_meta": _META}, ("u",)),
+        (db._real_estate_to_doc, db._doc_to_real_estate, {"market_value": 1, "_meta": _META}, ("u",)),
+        (db._investment_to_doc, db._doc_to_investment, {"quantity": 1, "current_price": 1, "_meta": _META}, ("u",)),
+        (db._pension_to_doc, db._doc_to_pension, {"balance": 1, "_meta": _META}, ("u",)),
+        (db._loan_to_doc, db._doc_to_loan, {"balance": 1, "_meta": _META}, ("u",)),
+        (db._goal_to_doc, db._doc_to_goal, {"target_amount": 1, "_meta": _META}, ("u", 1)),
+    ]
+    for to_doc, to_dict, item, extra in cases:
+        back = to_dict(to_doc(item, *extra))
+        assert back.get("_meta") == _META, f"{to_doc.__name__} dropped _meta"

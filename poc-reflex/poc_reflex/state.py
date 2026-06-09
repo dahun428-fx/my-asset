@@ -8,7 +8,7 @@ from typing import Any
 import plotly.graph_objects as go
 import reflex as rx
 
-from . import backend, charts
+from . import backend, charts, trust
 from .styles import won
 from ai.llm import OpenAICompatibleAdapter
 from ai.persistence import JsonlTraceStore
@@ -81,6 +81,33 @@ def _coerce(domain: str, field: str, value):
     if t is float:
         return _to_float(value)
     return value
+
+
+def _today_str() -> str:
+    """오늘 날짜 ``YYYY-MM-DD`` (신뢰도 스탬프용). 테스트에서 monkeypatch 가능."""
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+# 신뢰도 요약에서 스캔하는 자산·부채 도메인 (목표는 제외 — 자산/부채 신뢰에 집중)
+_TRUST_DOMAIN_LABELS = {
+    "savings": "예적금",
+    "real_estate": "부동산",
+    "investments": "투자자산",
+    "pension": "연금자산",
+    "loans": "대출",
+}
+
+
+def _edit_row(rows: list, domain: str, idx: int, field: str, value) -> bool:
+    """한 행의 필드를 편집하고 사용자 편집을 '확인됨'으로 스탬프한다.
+
+    반환값은 편집 성공 여부(범위 내 idx). 6개 도메인 update_* 가 공유한다.
+    """
+    if 0 <= idx < len(rows):
+        rows[idx][field] = _coerce(domain, field, value)
+        trust.stamp_field_meta(rows[idx], field, trust.CONFIRMED, _today_str())
+        return True
+    return False
 
 
 class State(rx.State):
@@ -234,11 +261,12 @@ class State(rx.State):
             return
         try:
             data = backend.get_data()
-            self.savings = data.get("savings", [])
-            self.real_estate = data.get("real_estate", [])
-            self.investments = data.get("investments", [])
-            self.pension = data.get("pension", [])
-            self.loans = data.get("loans", [])
+            seed = _today_str()
+            self.savings = trust.normalize_meta(data.get("savings", []), seed)
+            self.real_estate = trust.normalize_meta(data.get("real_estate", []), seed)
+            self.investments = trust.normalize_meta(data.get("investments", []), seed)
+            self.pension = trust.normalize_meta(data.get("pension", []), seed)
+            self.loans = trust.normalize_meta(data.get("loans", []), seed)
             self.cashflow = data.get("cashflow", {"income": {}, "expense": {}})
             self.simulation = {**_DEFAULT_SIMULATION, **data.get("simulation", {})}
             self.goals = data.get("goals", [])
@@ -287,8 +315,7 @@ class State(rx.State):
 
     @rx.event
     def update_savings(self, idx: int, field: str, value):
-        if 0 <= idx < len(self.savings):
-            self.savings[idx][field] = _coerce("savings", field, value)
+        if _edit_row(self.savings, "savings", idx, field, value):
             self.unsaved = True
 
     @rx.event
@@ -304,8 +331,7 @@ class State(rx.State):
 
     @rx.event
     def update_real_estate(self, idx: int, field: str, value):
-        if 0 <= idx < len(self.real_estate):
-            self.real_estate[idx][field] = _coerce("real_estate", field, value)
+        if _edit_row(self.real_estate, "real_estate", idx, field, value):
             self.unsaved = True
 
     @rx.event
@@ -321,8 +347,7 @@ class State(rx.State):
 
     @rx.event
     def update_investments(self, idx: int, field: str, value):
-        if 0 <= idx < len(self.investments):
-            self.investments[idx][field] = _coerce("investments", field, value)
+        if _edit_row(self.investments, "investments", idx, field, value):
             self.unsaved = True
 
     @rx.event
@@ -338,8 +363,7 @@ class State(rx.State):
 
     @rx.event
     def update_pension(self, idx: int, field: str, value):
-        if 0 <= idx < len(self.pension):
-            self.pension[idx][field] = _coerce("pension", field, value)
+        if _edit_row(self.pension, "pension", idx, field, value):
             self.unsaved = True
 
     @rx.event
@@ -355,8 +379,7 @@ class State(rx.State):
 
     @rx.event
     def update_loans(self, idx: int, field: str, value):
-        if 0 <= idx < len(self.loans):
-            self.loans[idx][field] = _coerce("loans", field, value)
+        if _edit_row(self.loans, "loans", idx, field, value):
             self.unsaved = True
 
     @rx.event
@@ -372,8 +395,7 @@ class State(rx.State):
 
     @rx.event
     def update_goals(self, idx: int, field: str, value):
-        if 0 <= idx < len(self.goals):
-            self.goals[idx][field] = _coerce("goals", field, value)
+        if _edit_row(self.goals, "goals", idx, field, value):
             self.unsaved = True
 
     @rx.event
@@ -381,6 +403,43 @@ class State(rx.State):
         if 0 <= idx < len(self.goals):
             del self.goals[idx]
             self.unsaved = True
+
+    # ─── 신뢰도 요약 (오늘 화면 신뢰도 패널 소비용) ───
+    @rx.var
+    def trust_issues(self) -> list[dict]:
+        """자산·부채 전반의 누락/오래됨/미확인 필드를 도메인·필드·상태·라벨로 수집."""
+        today = _today_str()
+        issues: list[dict] = []
+        for domain in _TRUST_DOMAIN_LABELS:  # 단일 출처 + 안정 순서
+            rows = getattr(self, domain)
+            for row in rows:
+                fields = set(trust.REQUIRED_FIELDS.get(domain, [])) | set(
+                    row.get("_meta", {}).keys()
+                )
+                for field in sorted(fields):  # set 순회 비결정성 제거
+                    status = trust.field_status(domain, row, field, today)
+                    if status in (trust.MISSING, trust.STALE, trust.UNCONFIRMED):
+                        issues.append(
+                            {
+                                "domain": domain,
+                                "field": field,
+                                "status": status,
+                                "label": f"{_TRUST_DOMAIN_LABELS.get(domain, domain)}·{field}",
+                            }
+                        )
+        return issues
+
+    @rx.var
+    def trust_missing_count(self) -> int:
+        return sum(1 for x in self.trust_issues if x["status"] == trust.MISSING)
+
+    @rx.var
+    def trust_stale_count(self) -> int:
+        return sum(1 for x in self.trust_issues if x["status"] == trust.STALE)
+
+    @rx.var
+    def trust_unconfirmed_count(self) -> int:
+        return sum(1 for x in self.trust_issues if x["status"] == trust.UNCONFIRMED)
 
     # ─── 현금흐름 입력 (key별 수입/지출 금액) ───
     @rx.event

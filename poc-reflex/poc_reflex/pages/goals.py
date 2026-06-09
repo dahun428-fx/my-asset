@@ -12,7 +12,17 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..components import editable_table, empty_state, hero, metric_card, section_label
+from ..components import (
+    editable_table,
+    empty_state,
+    hero,
+    metric_card,
+    metric_grid,
+    page_stack,
+    section_label,
+    section_stack,
+    soft_panel,
+)
 from ..state import State
 from ..styles import (
     COLOR_CANVAS,
@@ -21,9 +31,9 @@ from ..styles import (
     COLOR_INK,
     COLOR_INK_MUTED_48,
     COLOR_INK_MUTED_80,
-    COLOR_PEARL,
     COLOR_PRIMARY,
     GAIN_GREEN,
+    SECTION_TEXT_MARGIN_TOP,
     TABULAR_NUMS_STYLE,
 )
 
@@ -56,7 +66,7 @@ def _progress_bar(width_str, achieved, value_label) -> rx.Component:
         bg=COLOR_DIVIDER_SOFT,
         border_radius="9999px",
         overflow="hidden",
-        margin_top="1rem",
+        margin_top=SECTION_TEXT_MARGIN_TOP,
         role="progressbar",
         aria_valuenow=value_label,
         aria_valuemin="0",
@@ -68,7 +78,7 @@ def _progress_bar(width_str, achieved, value_label) -> rx.Component:
 def _goal_card(item: rx.Var) -> rx.Component:
     """단일 목표 카드 (State.goals_display 기반 — 콤마 포맷·진행률 사전 계산)."""
     achieved = item["achieved"]
-    return rx.box(
+    return soft_panel(
         rx.vstack(
             # ─── 상단: 좌측(이름/목표액) ↔ 우측(진행률 %) ───
             rx.hstack(
@@ -89,7 +99,7 @@ def _goal_card(item: rx.Var) -> rx.Component:
                             "font_weight": "600",
                             "line_height": "1.2",
                             "letter_spacing": "-0.01em",
-                            "margin_top": "4px",
+                            "margin_top": "0.25rem",
                             "text_decoration": "none",
                         },
                     ),
@@ -97,7 +107,7 @@ def _goal_card(item: rx.Var) -> rx.Component:
                         item["won_target"],
                         size="1",
                         color=COLOR_INK_MUTED_48,
-                        margin_top="0.25rem",
+                        margin_top="0.3rem",
                         style=TABULAR_NUMS_STYLE,
                     ),
                     spacing="0",
@@ -138,7 +148,7 @@ def _goal_card(item: rx.Var) -> rx.Component:
                 item["current_target"],
                 size="1",
                 color=COLOR_INK_MUTED_80,
-                margin_top="0.75rem",
+                margin_top=SECTION_TEXT_MARGIN_TOP,
                 style=TABULAR_NUMS_STYLE,
             ),
             rx.cond(
@@ -147,7 +157,7 @@ def _goal_card(item: rx.Var) -> rx.Component:
                     item["date_label"],
                     size="1",
                     color=COLOR_INK_MUTED_48,
-                    margin_top="0.25rem",
+                    margin_top="0.3rem",
                 ),
                 rx.fragment(),
             ),
@@ -155,11 +165,6 @@ def _goal_card(item: rx.Var) -> rx.Component:
             align="stretch",
             width="100%",
         ),
-        padding=rx.breakpoints(initial="20px", md="24px"),
-        bg=COLOR_PEARL,
-        border=f"1px solid {COLOR_HAIRLINE}",
-        border_radius="18px",
-        width="100%",
         transition="background-color 0.18s ease",
         _hover={"background_color": COLOR_CANVAS},
         style={
@@ -171,7 +176,7 @@ def _goal_card(item: rx.Var) -> rx.Component:
 
 
 def page() -> rx.Component:
-    return rx.vstack(
+    return page_stack(
         hero("목표", "목표관리", "가까이 갈수록 선명해지는 미래."),
         rx.cond(
             State.goals.length() == 0,
@@ -181,10 +186,9 @@ def page() -> rx.Component:
                 cta_label="목표 추가",
                 on_cta_click=State.add_goals,
             ),
-            rx.vstack(
+            section_stack(
                 rx.foreach(State.goals_display, _goal_card),
                 spacing="3",
-                width="100%",
             ),
         ),
         section_label("목표 편집"),
@@ -198,7 +202,7 @@ def page() -> rx.Component:
             row_label="목표",
         ),
         section_label("요약"),
-        rx.grid(
+        metric_grid(
             metric_card(
                 "등록된 목표 수",
                 State.goals.length().to_string() + "개",
@@ -211,10 +215,5 @@ def page() -> rx.Component:
                 "상세 계산은 추후 제공",
             ),
             columns={"initial": "1", "xs": "2", "md": "3"},
-            spacing={"initial": "3", "md": "4"},
-            width="100%",
         ),
-        width="100%",
-        spacing="0",
-        align="stretch",
     )

@@ -195,5 +195,77 @@ def test_net_worth_proxy_label():
     assert "누적 흑자" in st.net_worth_delta_label
 
 
+# ─── F0 신뢰도: 편집 시 '확인됨' 스탬프 (trust_stamp) ───
+def test_update_stamps_confirmed_meta(monkeypatch):
+    """사용자가 필드를 편집하면 _meta에 source=확인됨, updated_at=오늘이 찍힌다."""
+    import poc_reflex.state as state_mod
+
+    monkeypatch.setattr(state_mod, "_today_str", lambda: "2026-06-05")
+    st = make_state()
+    st.savings = [{"amount": 0}]
+    st.update_savings(0, "amount", "1000")
+    assert st.savings[0]["amount"] == 1000  # 기존 coercion 무회귀
+    assert st.savings[0]["_meta"]["amount"] == {"source": "확인됨", "updated_at": "2026-06-05"}
+
+
+def test_update_stamps_confirmed_across_domains(monkeypatch):
+    """6개 도메인 모두 공유 헬퍼로 동일하게 스탬프된다 (대표로 loans 확인)."""
+    import poc_reflex.state as state_mod
+
+    monkeypatch.setattr(state_mod, "_today_str", lambda: "2026-06-05")
+    st = make_state()
+    st.loans = [{"interest_rate": 0.0}]
+    st.update_loans(0, "interest_rate", "3.8")
+    assert st.loans[0]["interest_rate"] == 3.8
+    assert st.loans[0]["_meta"]["interest_rate"]["source"] == "확인됨"
+
+
+# ─── F0 신뢰도: 요약 computed vars (trust_summary) ───
+def test_trust_summary_counts_and_issues(monkeypatch):
+    """누락/오래됨/미확인 카운트와 trust_issues 리스트가 정확하다."""
+    import poc_reflex.state as state_mod
+
+    monkeypatch.setattr(state_mod, "_today_str", lambda: "2026-06-05")
+    st = make_state()
+    st.loans = [{
+        "balance": 1_000, "interest_rate": 3.8, "maturity_date": "",
+        "_meta": {
+            "balance": {"source": "미확인", "updated_at": "2026-06-01"},
+            "interest_rate": {"source": "미확인", "updated_at": "2026-06-01"},
+        },
+    }]
+    st.real_estate = [{
+        "market_value": 500_000_000, "acquired_date": "2020-01-01",
+        "_meta": {
+            "market_value": {"source": "확인됨", "updated_at": "2026-01-01"},  # >30d → 오래됨
+            "acquired_date": {"source": "확인됨", "updated_at": "2026-06-01"},  # 신선
+        },
+    }]
+    assert st.trust_missing_count == 1       # loans.maturity_date
+    assert st.trust_stale_count == 1         # real_estate.market_value
+    assert st.trust_unconfirmed_count == 2   # loans.balance, loans.interest_rate
+    assert len(st.trust_issues) == 4
+    issue = next(x for x in st.trust_issues if x["field"] == "maturity_date")
+    assert issue["domain"] == "loans" and issue["status"] == "누락" and issue["label"]
+
+
+# ─── F0 신뢰도: load_from_db 마이그레이션 통합 (load) ───
+def test_load_from_db_backfills_meta(monkeypatch):
+    """로드 시 _meta 없는 데이터에 '미확인' 시드가 백필된다."""
+    import poc_reflex.state as state_mod
+
+    monkeypatch.setattr(state_mod, "_today_str", lambda: "2026-06-05")
+    monkeypatch.setattr(
+        state_mod.backend, "get_data",
+        lambda: {"savings": [{"amount": 1_000, "maturity_date": ""}]},
+    )
+    monkeypatch.setattr(state_mod.backend, "get_history", lambda: {})
+    st = make_state()
+    st.load_from_db()
+    assert st.savings[0]["_meta"]["amount"] == {"source": "미확인", "updated_at": "2026-06-05"}
+    # 빈 필수 필드는 시드 안 됨 → 파생 누락 유지
+    assert "maturity_date" not in st.savings[0]["_meta"]
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

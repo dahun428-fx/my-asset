@@ -17,7 +17,14 @@ from ..styles import (
     COLOR_INK,
     COLOR_INK_MUTED_48,
     COLOR_PEARL,
+    PANEL_RADIUS_SM,
+    PANEL_RADIUS_XS,
+    SECTION_TEXT_MARGIN_TOP,
+    TABLE_HEADER_PADDING,
+    TABLE_MOBILE_CARD_PADDING,
+    TABLE_ROW_PADDING,
 )
+from .primitives import section_stack, soft_panel
 
 
 def _control(item, idx, col, on_update) -> rx.Component:
@@ -100,43 +107,43 @@ def _desktop_row(item, idx, columns, on_update, on_delete) -> rx.Component:
         spacing="2",
         align="center",
         width="100%",
-        padding="10px 12px",
+        padding=TABLE_ROW_PADDING,
         border_bottom=f"1px solid {COLOR_HAIRLINE}",
     )
 
 
 def _mobile_row(item, idx, columns, on_update, on_delete, row_label: str) -> rx.Component:
-    return rx.vstack(
-        rx.hstack(
-            rx.text(
-                row_label,
-                color=COLOR_INK,
-                style={"font_size": "14px", "font_weight": "700"},
+    return soft_panel(
+        rx.vstack(
+            rx.hstack(
+                rx.text(
+                    row_label,
+                    color=COLOR_INK,
+                    style={"font_size": "14px", "font_weight": "700"},
+                ),
+                rx.spacer(),
+                rx.button(
+                    "삭제",
+                    on_click=lambda: on_delete(idx),
+                    variant="ghost",
+                    color_scheme="gray",
+                    size="2",
+                    # 시각 라벨이 "삭제"이므로 aria_label 중복 제거
+                ),
+                width="100%",
+                align="center",
             ),
-            rx.spacer(),
-            rx.button(
-                "삭제",
-                on_click=lambda: on_delete(idx),
-                variant="ghost",
-                color_scheme="gray",
-                size="2",
-                # 시각 라벨이 "삭제"이므로 aria_label 중복 제거
+            rx.grid(
+                *[_mobile_field(item, idx, col, on_update) for col in columns],
+                columns={"initial": "1", "xs": "2"},
+                spacing="3",
+                width="100%",
             ),
-            width="100%",
-            align="center",
-        ),
-        rx.grid(
-            *[_mobile_field(item, idx, col, on_update) for col in columns],
-            columns={"initial": "1", "xs": "2"},
             spacing="3",
+            align="stretch",
             width="100%",
         ),
-        spacing="3",
-        align="stretch",
-        width="100%",
-        padding="16px",
-        border=f"1px solid {COLOR_HAIRLINE}",
-        border_radius="18px",
+        padding=TABLE_MOBILE_CARD_PADDING,
         bg=COLOR_CANVAS,
     )
 
@@ -175,7 +182,7 @@ def editable_table(
         spacing="2",
         align="center",
         width="100%",
-        padding="8px 12px",
+        padding=TABLE_HEADER_PADDING,
         bg=COLOR_PEARL,
         border_bottom=f"1px solid {COLOR_HAIRLINE}",
     )
@@ -195,23 +202,21 @@ def editable_table(
         width="100%",
         overflow_x="auto",
         border=f"1px solid {COLOR_HAIRLINE}",
-        border_radius="14px",
+        border_radius=PANEL_RADIUS_XS,
         bg=COLOR_CANVAS,
         display={"initial": "none", "md": "block"},
     )
 
-    mobile_table = rx.vstack(
+    mobile_table = section_stack(
         rx.foreach(
             rows,
             lambda item, idx: _mobile_row(item, idx, columns, on_update, on_delete, row_label),
         ),
         spacing="3",
-        align="stretch",
-        width="100%",
         display={"initial": "flex", "md": "none"},
     )
 
-    return rx.vstack(
+    return section_stack(
         rx.box(
             mobile_table,
             desktop_table,
@@ -224,10 +229,8 @@ def editable_table(
             color_scheme="blue",
             size="2",
             radius="full",
-            margin_top="0.75rem",
+            margin_top=SECTION_TEXT_MARGIN_TOP,
             aria_label=add_label.replace("+ ", ""),
         ),
         spacing="0",
-        align="start",
-        width="100%",
     )

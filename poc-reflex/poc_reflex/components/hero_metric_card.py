@@ -9,10 +9,11 @@ from __future__ import annotations
 import reflex as rx
 
 from ..styles import (
-    COLOR_ACCENT_WARM,
-    COLOR_HAIRLINE,
     COLOR_PRIMARY_ON_DARK,
+    HERO_MARGIN_BOTTOM,
     HERO_GRADIENT,
+    PANEL_RADIUS,
+    SECTION_TEXT_MARGIN_TOP,
     SHADOW_LG,
     GAIN_GREEN,
     LOSS_RED,
@@ -59,7 +60,7 @@ def hero_metric_card(
                 "font_weight": "700",
                 "line_height": "0.96",
                 "letter_spacing": "-0.05em",
-                "margin_top": "8px",
+                "margin_top": SECTION_TEXT_MARGIN_TOP,
                 "font_feature_settings": '"tnum" 1, "kern" 1',
                 "font_variant_numeric": "tabular-nums",
                 "text_decoration": "none",
@@ -99,7 +100,7 @@ def hero_metric_card(
             description,
             # WCAG AA 대비비 강화 (0.78 → 0.92)
             color="rgba(255, 250, 244, 0.92)",
-            margin_top="10px",
+            margin_top=SECTION_TEXT_MARGIN_TOP,
             style={"font_size": "14px", "line_height": "1.6"},
         )
         if description is not None
@@ -129,13 +130,14 @@ def hero_metric_card(
             gap="5",
             width="100%",
         ),
-        padding=rx.breakpoints(initial="24px 22px", md="34px 34px"),
+        padding={"initial": "24px 22px", "md": "34px 34px"},
         background=HERO_GRADIENT,
         # border 알파 0.08 → 0.16 (visible inner ring)
         border=f"1px solid rgba(255, 250, 244, 0.16)",
-        border_radius="20px",
+        border_radius=PANEL_RADIUS,
         width="100%",
         box_shadow=SHADOW_LG,
+        margin_bottom=HERO_MARGIN_BOTTOM,
         position="relative",
         overflow="hidden",
         transition="transform 0.2s ease, box-shadow 0.2s ease",

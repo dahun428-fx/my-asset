@@ -9,7 +9,17 @@ from __future__ import annotations
 import reflex as rx
 
 from ..state import State
-from ..styles import APP_BG_GRADIENT, COLOR_CANVAS, COLOR_HAIRLINE, COLOR_INK, WARN_AMBER
+from ..styles import (
+    APP_BG_GRADIENT,
+    COLOR_CANVAS,
+    COLOR_HAIRLINE,
+    COLOR_INK,
+    PAGE_CONTENT_MAX_WIDTH,
+    PAGE_CONTENT_PADDING,
+    PANEL_RADIUS_SM,
+    SECTION_TEXT_MARGIN_TOP,
+    WARN_AMBER,
+)
 from .assistant_panel import assistant_panel
 from .drawer import drawer
 from .sidebar import sidebar
@@ -45,8 +55,8 @@ def _connection_banner() -> rx.Component:
             padding="10px 16px",
             background="rgba(197, 138, 58, 0.10)",
             border=f"1px solid {WARN_AMBER}40",
-            border_radius="11px",
-            margin_bottom="1rem",
+            border_radius=PANEL_RADIUS_SM,
+            margin_bottom=SECTION_TEXT_MARGIN_TOP,
             role="status",
             aria_live="polite",
         ),
@@ -75,13 +85,9 @@ def page_layout(content: rx.Component, page_name: str, current_route: str) -> rx
                     _connection_banner(),
                     content,
                     width="100%",
-                    max_width="1240px",
+                    max_width=PAGE_CONTENT_MAX_WIDTH,
                     margin="0 auto",
-                    padding={
-                        "initial": "1.5rem 1rem 4rem 1rem",
-                        "sm": "2rem 1.5rem 5rem 1.5rem",
-                        "md": "2.75rem 2.5rem 5rem 2.5rem",
-                    },
+                    padding=PAGE_CONTENT_PADDING,
                 ),
                 spacing="0",
                 align="stretch",

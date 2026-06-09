@@ -6,11 +6,13 @@ import reflex as rx
 
 from ..state import State
 from ..styles import (
+    BADGE_PADDING,
     COLOR_CANVAS,
     COLOR_DIVIDER_SOFT,
     COLOR_INK,
     COLOR_INK_MUTED_48,
     COLOR_PRIMARY,
+    PANEL_RADIUS_SM,
     SHADOW_SM,
 )
 from .drawer import hamburger_button
@@ -48,7 +50,7 @@ def sub_nav(page_name: str) -> rx.Component:
                 rx.box(width="6px", height="6px", bg=COLOR_PRIMARY, border_radius="50%", aria_hidden="true"),
                 rx.text("미저장 변경", size="1", color=COLOR_PRIMARY, weight="bold"),
                 bg="rgba(15, 118, 110, 0.10)",
-                padding="6px 10px",
+                padding=BADGE_PADDING,
                 border_radius="9999px",
                 spacing="2",
                 align="center",
@@ -101,5 +103,5 @@ def sub_nav(page_name: str) -> rx.Component:
         top="0",
         z_index="100",
         # margin-bottom 제거 (sticky containment 보장) — 페이지 컨텐트가 padding으로 간격 조정
-        border_radius={"initial": "0", "md": "0 0 20px 20px"},
+        border_radius={"initial": "0", "md": f"0 0 {PANEL_RADIUS_SM} {PANEL_RADIUS_SM}"},
     )

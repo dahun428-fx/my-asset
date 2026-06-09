@@ -83,6 +83,7 @@ def _doc_to_savings(d: dict) -> dict:
         "interest_rate": d.get("interestRate", 0),
         "maturity_date": _date_to_str(d.get("maturityDate")),
         "note": d.get("note", ""),
+        "_meta": d.get("_meta", {}),
     }
 
 
@@ -97,6 +98,7 @@ def _doc_to_real_estate(d: dict) -> dict:
         "monthly_rent": d.get("monthlyRent", 0),
         "loan_balance": d.get("linkedLoanBalance", 0),
         "note": d.get("note", ""),
+        "_meta": d.get("_meta", {}),
     }
 
 
@@ -110,6 +112,7 @@ def _doc_to_investment(d: dict) -> dict:
         "current_price": d.get("currentPrice", 0),
         "annual_dividend": d.get("annualDividend", 0),
         "note": d.get("note", ""),
+        "_meta": d.get("_meta", {}),
     }
 
 
@@ -122,6 +125,7 @@ def _doc_to_pension(d: dict) -> dict:
         "monthly_contribution": d.get("monthlyContribution", 0),
         "expected_payout_age": d.get("expectedPayoutAge", 65),
         "note": d.get("note", ""),
+        "_meta": d.get("_meta", {}),
     }
 
 
@@ -140,6 +144,7 @@ def _doc_to_loan(d: dict) -> dict:
         "is_owner_resident": d.get("isOwnerResident", False),
         "maturity_years": d.get("maturityYears"),
         "note": d.get("note", ""),
+        "_meta": d.get("_meta", {}),
     }
 
 
@@ -150,6 +155,7 @@ def _doc_to_goal(d: dict) -> dict:
         "current_amount": d.get("currentAmount", 0),
         "monthly_contribution": d.get("monthlyContribution", 0),
         "target_date": _date_to_str(d.get("targetDate")),
+        "_meta": d.get("_meta", {}),
     }
 
 
@@ -243,6 +249,7 @@ def _savings_to_doc(item: dict, user_id: str) -> dict:
     return {
         "userId": user_id,
         "category": "savings",
+        "_meta": item.get("_meta", {}),
         "subType": item.get("type", ""),
         "institution": item.get("institution", ""),
         "name": item.get("product", ""),
@@ -258,6 +265,7 @@ def _real_estate_to_doc(item: dict, user_id: str) -> dict:
     return {
         "userId": user_id,
         "category": "real_estate",
+        "_meta": item.get("_meta", {}),
         "subType": item.get("type", ""),
         "institution": "",
         "name": item.get("location", "") or "부동산",
@@ -280,6 +288,7 @@ def _investment_to_doc(item: dict, user_id: str) -> dict:
     return {
         "userId": user_id,
         "category": "investment",
+        "_meta": item.get("_meta", {}),
         "subType": item.get("type", ""),
         "institution": "",
         "name": item.get("name", ""),
@@ -298,6 +307,7 @@ def _pension_to_doc(item: dict, user_id: str) -> dict:
     return {
         "userId": user_id,
         "category": "pension",
+        "_meta": item.get("_meta", {}),
         "subType": item.get("type", ""),
         "institution": item.get("institution", ""),
         "name": item.get("product", ""),
@@ -325,6 +335,7 @@ def _loan_to_doc(item: dict, user_id: str) -> dict:
         "isOwnerResident": item.get("is_owner_resident", False),
         "maturityYears": item.get("maturity_years"),
         "linkedAssetId": None,
+        "_meta": item.get("_meta", {}),
         "note": item.get("note", ""),
         "updatedAt": now_kst(),
     }
@@ -339,6 +350,7 @@ def _goal_to_doc(item: dict, user_id: str, priority: int) -> dict:
         "monthlyContribution": item.get("monthly_contribution", 0),
         "targetDate": _parse_date(item.get("target_date")),
         "status": "active",
+        "_meta": item.get("_meta", {}),
         "priority": priority,
         "note": "",
         "updatedAt": now_kst(),

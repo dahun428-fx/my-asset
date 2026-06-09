@@ -8,28 +8,30 @@ from __future__ import annotations
 import reflex as rx
 
 from ..components import (
+    content_grid,
     hero,
     hero_metric_card,
     metric_card,
+    metric_grid,
+    page_stack,
     section_label,
+    section_stack,
+    soft_panel,
+    surface_card,
 )
 from ..state import State
 from ..styles import (
     ASSET_CATEGORY_COLORS,
     COLOR_ACCENT_WARM,
-    COLOR_CANVAS,
     COLOR_DIVIDER_SOFT,
     COLOR_HAIRLINE,
     COLOR_INK,
     COLOR_INK_MUTED_48,
-    COLOR_PEARL,
     COLOR_PRIMARY,
-    COLOR_SURFACE_ALT,
     DANGER_RED,
-    PANEL_GRADIENT,
+    PANEL_RADIUS_LG,
     SAFE_GREEN,
-    SHADOW_MD,
-    SHADOW_SM,
+    SECTION_TEXT_MARGIN_TOP,
     TABULAR_NUMS_STYLE,
     WARN_AMBER,
 )
@@ -48,39 +50,28 @@ def _net_worth_sparkline() -> rx.Component:
     )
 
 
+def _insight_tile(label: str, value, description: str) -> rx.Component:
+    return soft_panel(
+        rx.vstack(
+            rx.text(label, color=COLOR_INK_MUTED_48, style={"font_size": "11px", "font_weight": "700", "letter_spacing": "0.12em", "text_transform": "uppercase"}),
+            rx.text(value, color=COLOR_INK, style={"font_size": "26px", "font_weight": "700", "letter_spacing": "-0.03em", **TABULAR_NUMS_STYLE}),
+            rx.text(description, color=COLOR_INK_MUTED_48, style={"font_size": "12px"}),
+            spacing="0",
+            align="start",
+            width="100%",
+        ),
+        padding={"initial": "18px 18px 16px 18px", "md": "18px 18px 16px 18px"},
+        background="rgba(255,250,244,0.70)",
+    )
+
+
 def _insight_band() -> rx.Component:
-    return rx.grid(
-        rx.box(
-            rx.text("저축률", color=COLOR_INK_MUTED_48, style={"font_size": "11px", "font_weight": "700", "letter_spacing": "0.12em", "text_transform": "uppercase"}),
-            rx.text(State.savings_rate_str, color=COLOR_INK, style={"font_size": "26px", "font_weight": "700", "letter_spacing": "-0.03em", **TABULAR_NUMS_STYLE}),
-            rx.text("월 수입 대비 남기는 비율", color=COLOR_INK_MUTED_48, style={"font_size": "12px"}),
-            padding="18px 18px 16px 18px",
-            border_radius="18px",
-            background="rgba(255,250,244,0.70)",
-            border=f"1px solid {COLOR_HAIRLINE}",
-        ),
-        rx.box(
-            rx.text("부채 압력", color=COLOR_INK_MUTED_48, style={"font_size": "11px", "font_weight": "700", "letter_spacing": "0.12em", "text_transform": "uppercase"}),
-            rx.text(State.debt_ratio_str, color=COLOR_INK, style={"font_size": "26px", "font_weight": "700", "letter_spacing": "-0.03em", **TABULAR_NUMS_STYLE}),
-            rx.text("총자산 대비 부채 비중", color=COLOR_INK_MUTED_48, style={"font_size": "12px"}),
-            padding="18px 18px 16px 18px",
-            border_radius="18px",
-            background="rgba(255,250,244,0.70)",
-            border=f"1px solid {COLOR_HAIRLINE}",
-        ),
-        rx.box(
-            rx.text("유동성", color=COLOR_INK_MUTED_48, style={"font_size": "11px", "font_weight": "700", "letter_spacing": "0.12em", "text_transform": "uppercase"}),
-            rx.text(State.won_total_savings, color=COLOR_INK, style={"font_size": "26px", "font_weight": "700", "letter_spacing": "-0.03em", **TABULAR_NUMS_STYLE}),
-            rx.text("즉시 활용 가능한 현금성 자산", color=COLOR_INK_MUTED_48, style={"font_size": "12px"}),
-            padding="18px 18px 16px 18px",
-            border_radius="18px",
-            background="rgba(255,250,244,0.70)",
-            border=f"1px solid {COLOR_HAIRLINE}",
-        ),
+    return content_grid(
+        _insight_tile("저축률", State.savings_rate_str, "월 수입 대비 남기는 비율"),
+        _insight_tile("부채 압력", State.debt_ratio_str, "총자산 대비 부채 비중"),
+        _insight_tile("유동성", State.won_total_savings, "즉시 활용 가능한 현금성 자산"),
         columns={"initial": "1", "sm": "3"},
-        spacing="3",
-        width="100%",
-        margin_top="1rem",
+        margin_top=SECTION_TEXT_MARGIN_TOP,
     )
 
 
@@ -121,7 +112,7 @@ def _breakdown_chart() -> rx.Component:
         bg=COLOR_DIVIDER_SOFT,
     )
 
-    return rx.box(
+    return surface_card(
         rx.vstack(
             rx.text("자산 구성", color=COLOR_ACCENT_WARM, style={"font_size": "11px", "font_weight": "700", "letter_spacing": "0.12em", "text_transform": "uppercase"}),
             rx.text("자산 배분", color=COLOR_INK, style={"font_size": "24px", "font_weight": "700", "letter_spacing": "-0.03em"}),
@@ -141,11 +132,7 @@ def _breakdown_chart() -> rx.Component:
             width="100%",
         ),
         padding={"initial": "22px", "md": "26px"},
-        background=PANEL_GRADIENT,
-        border=f"1px solid {COLOR_HAIRLINE}",
-        border_radius="24px",
-        width="100%",
-        box_shadow=SHADOW_SM,
+        radius=PANEL_RADIUS_LG,
     )
 
 
@@ -157,7 +144,7 @@ def _debt_gauge() -> rx.Component:
     status_label = rx.cond(is_danger, "위험", rx.cond(is_warn, "주의", "안전"))
     fill_pct = rx.cond(State.debt_ratio_pct > 100, 100.0, State.debt_ratio_pct)
 
-    return rx.box(
+    return surface_card(
         rx.vstack(
             rx.text("부채 관리", color=COLOR_ACCENT_WARM, style={"font_size": "11px", "font_weight": "700", "letter_spacing": "0.12em", "text_transform": "uppercase"}),
             rx.text("부채 비율", color=COLOR_INK, style={"font_size": "24px", "font_weight": "700", "letter_spacing": "-0.03em"}),
@@ -210,10 +197,9 @@ def _debt_gauge() -> rx.Component:
                 rx.text("위험 ≥ 70%", color=COLOR_INK_MUTED_48, style={"font_size": "11px"}),
                 width="100%",
             ),
-            rx.box(
+            soft_panel(
                 rx.text("50% 아래는 안정 구간, 70%부터는 빠른 상환 전략이 필요합니다.", color=COLOR_INK_MUTED_48, style={"font_size": "13px", "line_height": "1.6"}),
                 padding="14px 16px",
-                border_radius="16px",
                 background="rgba(24,22,26,0.03)",
                 margin_top="0.75rem",
             ),
@@ -222,40 +208,35 @@ def _debt_gauge() -> rx.Component:
             width="100%",
         ),
         padding={"initial": "22px", "md": "26px"},
-        background=PANEL_GRADIENT,
-        border=f"1px solid {COLOR_HAIRLINE}",
-        border_radius="24px",
-        width="100%",
         height="100%",
-        box_shadow=SHADOW_SM,
+        radius=PANEL_RADIUS_LG,
     )
 
 
 # ─── 알림 카드 (최하단 — 결정 D) ───
 def _alert_card(icon: str, title, body, color: str) -> rx.Component:
-    return rx.hstack(
-        rx.icon(icon, size=18, color=color),
-        rx.vstack(
-            rx.text(title, color=COLOR_INK, style={"font_size": "14px", "font_weight": "700"}),
-            rx.text(body, color=COLOR_INK_MUTED_48, style={"font_size": "13px", "line_height": "1.55"}),
-            spacing="0",
+    return surface_card(
+        rx.hstack(
+            rx.icon(icon, size=18, color=color),
+            rx.vstack(
+                rx.text(title, color=COLOR_INK, style={"font_size": "14px", "font_weight": "700"}),
+                rx.text(body, color=COLOR_INK_MUTED_48, style={"font_size": "13px", "line_height": "1.55"}),
+                spacing="0",
+                align="start",
+                flex="1",
+            ),
+            spacing="3",
             align="start",
-            flex="1",
+            width="100%",
         ),
-        spacing="3",
-        align="start",
         padding="16px 18px",
-        background=PANEL_GRADIENT,
-        border=f"1px solid {COLOR_HAIRLINE}",
         border_left=f"4px solid {color}",
-        border_radius="18px",
-        width="100%",
-        box_shadow=SHADOW_SM,
+        radius="18px",
     )
 
 
 def _alerts_section() -> rx.Component:
-    return rx.vstack(
+    return section_stack(
         rx.cond(
             State.debt_ratio_pct > 50,
             _alert_card(
@@ -293,14 +274,12 @@ def _alerts_section() -> rx.Component:
             COLOR_PRIMARY,
         ),
         spacing="3",
-        align="stretch",
-        width="100%",
     )
 
 
 # ─── Main page ───
 def page() -> rx.Component:
-    return rx.vstack(
+    return page_stack(
         hero("개요", "돈의 흐름과 자산의 무게를 더 선명하게.", "핵심 지표는 크게, 리스크는 빠르게, 자산 구성은 한 번에 읽히도록 정리했습니다."),
 
         # Hero: 순자산 + sparkline (history proxy)
@@ -313,31 +292,23 @@ def page() -> rx.Component:
         _insight_band(),
 
         # Supporting metrics
-        rx.grid(
+        metric_grid(
             metric_card("총 자산", State.won_total_assets_gross, "예적금·부동산·투자·연금", accent=True),
             metric_card("총 부채", State.won_total_loans, "주담대·신용·마이너스"),
             metric_card("월 잉여금", State.won_monthly_surplus, "수입 − 지출", accent=True),
             columns={"initial": "1", "xs": "2", "md": "3"},
-            spacing={"initial": "3", "md": "4"},
-            width="100%",
             margin_top="1.25rem",
         ),
 
         # 자산 구성
         section_label("자산 구성"),
-        rx.grid(
+        content_grid(
             _breakdown_chart(),
             _debt_gauge(),
             columns={"initial": "1", "md": "2"},
-            spacing={"initial": "3", "md": "4"},
-            width="100%",
         ),
 
         # 알림 (최하단)
         section_label("신호와 알림"),
         _alerts_section(),
-
-        width="100%",
-        spacing="0",
-        align="stretch",
     )

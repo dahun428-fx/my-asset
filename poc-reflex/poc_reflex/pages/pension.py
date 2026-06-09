@@ -10,7 +10,17 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..components import editable_table, empty_state, hero, metric_card, section_label
+from ..components import (
+    editable_table,
+    empty_state,
+    hero,
+    metric_card,
+    metric_grid,
+    page_stack,
+    section_label,
+    section_stack,
+    soft_panel,
+)
 from ..state import State
 from ..styles import (
     COLOR_CANVAS,
@@ -18,9 +28,8 @@ from ..styles import (
     COLOR_INK,
     COLOR_INK_MUTED_48,
     COLOR_INK_MUTED_80,
-    COLOR_PARCHMENT,
-    COLOR_PEARL,
     COLOR_PRIMARY,
+    SECTION_TEXT_MARGIN_TOP,
     TABULAR_NUMS_STYLE,
 )
 
@@ -63,7 +72,7 @@ def _pension_card(item: rx.Var) -> rx.Component:
     """
     is_nps = item["is_nps"]
 
-    return rx.box(
+    return soft_panel(
         rx.vstack(
             # ─── eyebrow type ───
             rx.hstack(
@@ -98,7 +107,7 @@ def _pension_card(item: rx.Var) -> rx.Component:
                     item["institution"],
                     size="2",
                     color=COLOR_INK_MUTED_48,
-                    margin_top="0.125rem",
+                    margin_top="0.2rem",
                 ),
                 rx.fragment(),
             ),
@@ -111,7 +120,7 @@ def _pension_card(item: rx.Var) -> rx.Component:
                     "font_weight": "600",
                     "line_height": "1.1",
                     "letter_spacing": "-0.02em",
-                    "margin_top": "12px",
+                    "margin_top": SECTION_TEXT_MARGIN_TOP,
                     "text_decoration": "none",
                     "white_space": "nowrap",
                     **TABULAR_NUMS_STYLE,
@@ -122,7 +131,7 @@ def _pension_card(item: rx.Var) -> rx.Component:
                 item["meta_line"],
                 size="2",
                 color=COLOR_INK_MUTED_80,
-                margin_top="0.5rem",
+                margin_top="0.55rem",
                 style=TABULAR_NUMS_STYLE,
             ),
             rx.cond(
@@ -131,7 +140,7 @@ def _pension_card(item: rx.Var) -> rx.Component:
                     item["note"],
                     size="1",
                     color=COLOR_INK_MUTED_48,
-                    margin_top="0.5rem",
+                    margin_top="0.55rem",
                 ),
                 rx.fragment(),
             ),
@@ -139,18 +148,13 @@ def _pension_card(item: rx.Var) -> rx.Component:
             align="start",
             width="100%",
         ),
-        padding=rx.breakpoints(initial="16px 18px", md="20px 24px"),
-        bg=COLOR_PEARL,
-        border=f"1px solid {COLOR_HAIRLINE}",
-        border_radius="18px",
-        width="100%",
         transition="background-color 0.18s ease",
         _hover={"background_color": COLOR_CANVAS},
     )
 
 
 def page() -> rx.Component:
-    return rx.vstack(
+    return page_stack(
         hero("연금", "연금자산", "IRP · 회사 DC · 국민연금까지."),
         rx.cond(
             State.pension.length() == 0,
@@ -158,10 +162,9 @@ def page() -> rx.Component:
                 "아직 등록된 연금자산이 없어요",
                 "IRP · 퇴직연금 · 국민연금을 등록하면 은퇴 후 현금흐름의 기둥이 보입니다.",
             ),
-            rx.vstack(
+            section_stack(
                 rx.foreach(State.pension_display, _pension_card),
                 spacing="3",
-                width="100%",
             ),
         ),
         section_label("항목 편집"),
@@ -175,7 +178,7 @@ def page() -> rx.Component:
             row_label="연금",
         ),
         section_label("요약"),
-        rx.grid(
+        metric_grid(
             metric_card(
                 "총 연금자산",
                 State.won_total_pension,
@@ -193,10 +196,5 @@ def page() -> rx.Component:
                 "세액공제 한도 체크용",
             ),
             columns={"initial": "1", "xs": "2", "md": "3"},
-            spacing={"initial": "3", "md": "4"},
-            width="100%",
         ),
-        width="100%",
-        spacing="0",
-        align="stretch",
     )

@@ -130,11 +130,14 @@ def drawer(current_route: str) -> rx.Component:
         role="dialog",
         aria_modal="true",
         aria_label="메인 메뉴",
+        aria_hidden=rx.cond(State.drawer_open, "false", "true"),
+        tab_index=rx.cond(State.drawer_open, 0, -1),
         style={
             "transform": rx.cond(State.drawer_open, "translateX(0)", "translateX(-100%)"),
             "transition": "transform 0.24s cubic-bezier(0.4, 0, 0.2, 1)",
             "box_shadow": rx.cond(State.drawer_open, SHADOW_MD, "none"),
             "background": "linear-gradient(180deg, rgba(255,250,244,0.82) 0%, rgba(241,232,221,0.98) 100%)",
+            "pointerEvents": rx.cond(State.drawer_open, "auto", "none"),
             "@media (prefers-reduced-motion: reduce)": {
                 "transition": "none",
             },
@@ -155,6 +158,7 @@ def drawer(current_route: str) -> rx.Component:
         variant="ghost",
         border_radius="0",
         display=rx.cond(State.drawer_open, "block", "none"),
+        tab_index=rx.cond(State.drawer_open, 0, -1),
     )
 
     return rx.fragment(backdrop, drawer_content)

@@ -12,14 +12,12 @@ import reflex as rx
 from ..styles import (
     COLOR_CANVAS,
     COLOR_DIVIDER_SOFT,
-    COLOR_HAIRLINE,
     COLOR_INK,
     COLOR_INK_MUTED_48,
-    COLOR_PEARL,
     COLOR_PRIMARY,
-    PANEL_GRADIENT,
-    SHADOW_SM,
+    SECTION_TEXT_MARGIN_TOP,
 )
+from .primitives import surface_card
 
 
 def metric_card(
@@ -48,7 +46,7 @@ def metric_card(
                 "font_weight": "600",
                 "line_height": "1.02",
                 "letter_spacing": "-0.03em",
-                "margin_top": "10px",
+                "margin_top": SECTION_TEXT_MARGIN_TOP,
                 "font_feature_settings": '"tnum" 1, "kern" 1',
                 "text_decoration": "none",
                 "font_variant_numeric": "tabular-nums",
@@ -62,12 +60,12 @@ def metric_card(
             rx.text(
                 description,
                 color=COLOR_INK_MUTED_48,
-                margin_top="8px",
+                margin_top="0.5rem",
                 style={"font_size": "13px", "line_height": "1.55"},
             )
         )
 
-    return rx.box(
+    return surface_card(
         rx.box(
             width="44px",
             height="4px",
@@ -76,12 +74,6 @@ def metric_card(
             margin_bottom="18px",
         ),
         rx.vstack(*body, spacing="0", align="start"),
-        padding=rx.breakpoints(initial="18px 18px", md="22px 24px"),
-        background=PANEL_GRADIENT,
-        border=f"1px solid {COLOR_HAIRLINE}",
-        border_radius="22px",
-        width="100%",
-        box_shadow=SHADOW_SM,
         transition="background-color 0.18s ease, transform 0.18s ease",
         _hover={"background_color": COLOR_CANVAS, "transform": "translateY(-3px)"},
         overflow="hidden",

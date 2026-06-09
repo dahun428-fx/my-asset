@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..components import editable_table, hero, metric_card, section_label
+from ..components import editable_table, hero, metric_card, metric_grid, page_stack, section_label, section_stack
 from ..state import State
 
 _COLUMNS = [
@@ -23,7 +23,7 @@ _COLUMNS = [
 
 
 def page() -> rx.Component:
-    return rx.vstack(
+    return page_stack(
         hero("예적금", "예적금 · 현금", "안전한 저축의 현황을 한눈에."),
         section_label("보유 상품"),
         editable_table(
@@ -37,9 +37,9 @@ def page() -> rx.Component:
         ),
         rx.cond(
             State.savings.length() > 0,
-            rx.vstack(
+            section_stack(
                 section_label("요약"),
-                rx.grid(
+                metric_grid(
                     metric_card(
                         "총 예치금액",
                         State.won_total_savings,
@@ -52,16 +52,8 @@ def page() -> rx.Component:
                         "잔액 × 금리 ÷ 12",
                     ),
                     columns={"initial": "1", "xs": "2", "md": "2"},
-                    spacing={"initial": "3", "md": "4"},
-                    width="100%",
                 ),
-                spacing="0",
-                align="stretch",
-                width="100%",
             ),
             rx.fragment(),
         ),
-        width="100%",
-        spacing="0",
-        align="stretch",
     )
